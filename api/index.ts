@@ -6,6 +6,9 @@ import { TwoFactorRoutes } from '../src/api/routes/two-factor.routes.js';
 let initPromise: Promise<TwoFactorRoutes> | null = null;
 
 function ensureVercelRuntimeDefaults(): void {
+  if (process.env.TRUST_PROXY === undefined) {
+    process.env.TRUST_PROXY = 'true';
+  }
   if (!process.env.TOTP_ENCRYPTION_KEY?.trim()) {
     const seed =
       process.env.KEY_TURSO || process.env.TURSO_AUTH_TOKEN || 'soberania-vercel-totp-key';
