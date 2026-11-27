@@ -3579,7 +3579,7 @@
               Registrar Huella
             </span>
           </button>
-          <button id="btn-register-faceid" type="button" class="auth-btn" style="margin-bottom:0;" onclick="registerWebAuthnBiometric('face')">
+          <button id="btn-register-faceid" type="button" class="auth-btn" style="margin-bottom:0;" onclick="startFaceIdFlow('register')">
             <span style="display:inline-flex; align-items:center; justify-content:center; gap:6px;">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><path d="M8 14s1.5 2 4 2 4-2 4-2"></path><line x1="9" y1="9" x2="9.01" y2="9"></line><line x1="15" y1="9" x2="15.01" y2="9"></line></svg>
               Registrar Face ID
@@ -3610,14 +3610,14 @@
             </div>
           </div>
           <button type="submit" class="auth-btn">Iniciar Sesión</button>
-          <div id="webauthn-login-group" style="display:none; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+          <div id="webauthn-login-group" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
             <button id="btn-webauthn-fingerprint" type="button" class="auth-btn auth-btn-secondary" style="margin-bottom:0;" onclick="loginWithWebAuthn('fingerprint')">
               <span style="display:inline-flex; align-items:center; justify-content:center; gap:6px;">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 0 0 8 11a4 4 0 1 1 8 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0 0 15.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 0 0 8 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"></path></svg>
                 Huella Dactilar
               </span>
             </button>
-            <button id="btn-webauthn-faceid" type="button" class="auth-btn auth-btn-secondary" style="margin-bottom:0;" onclick="loginWithWebAuthn('face')">
+            <button id="btn-webauthn-faceid" type="button" class="auth-btn auth-btn-secondary" style="margin-bottom:0;" onclick="startFaceIdFlow('login')">
               <span style="display:inline-flex; align-items:center; justify-content:center; gap:6px;">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><path d="M8 14s1.5 2 4 2 4-2 4-2"></path><line x1="9" y1="9" x2="9.01" y2="9"></line><line x1="15" y1="9" x2="15.01" y2="9"></line></svg>
                 Face ID
@@ -3641,6 +3641,22 @@
             </div>
             <button type="submit" class="auth-btn">Registrarse</button>
           </form>
+        </div>
+      </div>
+
+      <div id="faceid-camera-panel" style="display:none; margin-top:12px;">
+        <div style="position:relative; border-radius:14px; overflow:hidden; background:#000; border:2px solid var(--primary); margin-bottom:10px;">
+          <video id="faceid-video" autoplay playsinline muted style="width:100%; max-height:240px; object-fit:cover; display:block; transform:scaleX(-1);"></video>
+          <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none;">
+            <div style="width:140px; height:180px; border:2.5px dashed rgba(255,255,255,0.85); border-radius:50%; box-shadow:0 0 0 9999px rgba(0,0,0,0.38);"></div>
+          </div>
+          <div id="faceid-camera-hint" style="position:absolute; bottom:8px; left:8px; right:8px; text-align:center; font-size:12px; color:#fff; background:rgba(0,0,0,0.6); padding:4px 8px; border-radius:8px;">
+            Centra tu rostro dentro del óvalo
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button id="btn-faceid-capture" type="button" class="auth-btn" style="margin-bottom:0;" onclick="captureAndSubmitFaceId()">Capturar Rostro</button>
+          <button type="button" class="auth-btn auth-btn-secondary" style="margin-bottom:0;" onclick="stopFaceIdCamera()">Cancelar</button>
         </div>
       </div>
 
@@ -3694,17 +3710,19 @@
       setAuthFeedback(true, '');
       document.getElementById('auth-modal-overlay').classList.add('open');
       const allowWebAuthn = Boolean(window.PublicKeyCredential);
-      const webauthnGroup = document.getElementById('webauthn-login-group');
-      if (webauthnGroup) {
-        webauthnGroup.style.display = allowWebAuthn ? 'grid' : 'none';
-      }
-      const regPasskeyGroup = document.getElementById('passkey-register-group');
-      if (regPasskeyGroup) {
-        regPasskeyGroup.style.display = allowWebAuthn ? 'grid' : 'none';
-      }
+      const allowCamera = Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+      const fpLoginBtn = document.getElementById('btn-webauthn-fingerprint');
+      if (fpLoginBtn) fpLoginBtn.style.display = allowWebAuthn ? 'block' : 'none';
+      const faceLoginBtn = document.getElementById('btn-webauthn-faceid');
+      if (faceLoginBtn) faceLoginBtn.style.display = allowCamera ? 'block' : 'none';
+      const fpRegBtn = document.getElementById('btn-register-fingerprint');
+      if (fpRegBtn) fpRegBtn.style.display = allowWebAuthn ? 'block' : 'none';
+      const faceRegBtn = document.getElementById('btn-register-faceid');
+      if (faceRegBtn) faceRegBtn.style.display = allowCamera ? 'block' : 'none';
     }
 
     function closeAuthModal() {
+      stopFaceIdCamera();
       document.getElementById('auth-modal-overlay').classList.remove('open');
     }
 
@@ -3743,9 +3761,12 @@
             formsPanel.style.display = 'none';
             const closeBtn = document.getElementById('auth-modal-close-btn');
             if (closeBtn) closeBtn.style.display = 'inline-flex';
-            const regPasskeyGroup = document.getElementById('passkey-register-group');
-            if (regPasskeyGroup) {
-              regPasskeyGroup.style.display = Boolean(window.PublicKeyCredential) ? 'grid' : 'none';
+            const fpRegBtn = document.getElementById('btn-register-fingerprint');
+            if (fpRegBtn) fpRegBtn.style.display = Boolean(window.PublicKeyCredential) ? 'block' : 'none';
+            const faceRegBtn = document.getElementById('btn-register-faceid');
+            if (faceRegBtn) {
+              faceRegBtn.style.display =
+                Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) ? 'block' : 'none';
             }
             return data.cedula;
           }
@@ -3960,6 +3981,156 @@
         closeAuthModal();
       } catch (err) {
         setAuthFeedback(false, `Error WebAuthn (${label}): ${err.name || 'Error'} - ${err.message || ''}`);
+      }
+    }
+
+    let faceIdStream = null;
+    let faceIdMode = 'login';
+    let faceIdCedula = '';
+
+    function stopFaceIdCamera() {
+      if (faceIdStream) {
+        faceIdStream.getTracks().forEach((t) => t.stop());
+        faceIdStream = null;
+      }
+      const video = document.getElementById('faceid-video');
+      if (video) video.srcObject = null;
+      const panel = document.getElementById('faceid-camera-panel');
+      if (panel) panel.style.display = 'none';
+    }
+
+    async function startFaceIdFlow(mode) {
+      setAuthFeedback(true, '');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return setAuthFeedback(false, 'Este navegador no soporta acceso a la cámara.');
+      }
+      let cedula = '';
+      if (mode === 'register') {
+        cedula = document.getElementById('auth-session-cedula').textContent.trim().toUpperCase();
+      } else {
+        cedula = document.getElementById('login-cedula').value.trim().toUpperCase();
+      }
+      if (!cedula) {
+        return setAuthFeedback(false, 'Ingresa tu cédula para usar Face ID con cámara.');
+      }
+
+      stopFaceIdCamera();
+      faceIdMode = mode;
+      faceIdCedula = cedula;
+
+      try {
+        faceIdStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'user' }, width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false,
+        });
+        const video = document.getElementById('faceid-video');
+        video.srcObject = faceIdStream;
+        await video.play().catch(() => {});
+        const hint = document.getElementById('faceid-camera-hint');
+        if (hint) {
+          hint.textContent =
+            mode === 'register'
+              ? `Registrando Face ID para ${cedula} — centra tu rostro`
+              : `Verificando Face ID para ${cedula} — centra tu rostro`;
+        }
+        document.getElementById('faceid-camera-panel').style.display = 'block';
+      } catch (err) {
+        stopFaceIdCamera();
+        setAuthFeedback(false, `No se pudo abrir la cámara frontal: ${err.message || err.name || 'Permiso denegado'}`);
+      }
+    }
+
+    async function extractFaceDescriptor(video) {
+      const vw = video.videoWidth || 640;
+      const vh = video.videoHeight || 480;
+      const fullCanvas = document.createElement('canvas');
+      fullCanvas.width = vw;
+      fullCanvas.height = vh;
+      const fullCtx = fullCanvas.getContext('2d');
+      fullCtx.drawImage(video, 0, 0, vw, vh);
+
+      // Región central del óvalo por defecto
+      let sx = Math.floor(vw * 0.25);
+      let sy = Math.floor(vh * 0.18);
+      let sw = Math.floor(vw * 0.5);
+      let sh = Math.floor(vh * 0.64);
+
+      if ('FaceDetector' in window) {
+        try {
+          const detector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 });
+          const faces = await detector.detect(fullCanvas);
+          if (faces && faces.length > 0 && faces[0].boundingBox) {
+            const b = faces[0].boundingBox;
+            sx = Math.max(0, Math.floor(b.x));
+            sy = Math.max(0, Math.floor(b.y));
+            sw = Math.min(vw - sx, Math.floor(b.width));
+            sh = Math.min(vh - sy, Math.floor(b.height));
+          }
+        } catch {
+          // Usar recorte central del óvalo
+        }
+      }
+
+      const size = 24;
+      const patchCanvas = document.createElement('canvas');
+      patchCanvas.width = size;
+      patchCanvas.height = size;
+      const patchCtx = patchCanvas.getContext('2d');
+      patchCtx.drawImage(fullCanvas, sx, sy, sw, sh, 0, 0, size, size);
+      const data = patchCtx.getImageData(0, 0, size, size).data;
+
+      const gray = [];
+      let sum = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        gray.push(lum);
+        sum += lum;
+      }
+      const mean = sum / gray.length;
+      let varSum = 0;
+      for (const g of gray) varSum += (g - mean) * (g - mean);
+      const stdDev = Math.sqrt(varSum / gray.length);
+      if (mean < 20 || mean > 240 || stdDev < 12) {
+        throw new Error('Imagen demasiado oscura o cámara cubierta. Ubícate con buena luz.');
+      }
+
+      return gray.map((g) => Number(((g - mean) / stdDev).toFixed(3)));
+    }
+
+    async function captureAndSubmitFaceId() {
+      const video = document.getElementById('faceid-video');
+      const btn = document.getElementById('btn-faceid-capture');
+      if (!video || video.readyState < 2) {
+        return setAuthFeedback(false, 'Esperando señal de la cámara...');
+      }
+      btn.disabled = true;
+      btn.textContent = 'Procesando...';
+      try {
+        const descriptor = await extractFaceDescriptor(video);
+        const endpoint = faceIdMode === 'register' ? '/auth/face/register' : '/auth/face/login';
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ cedula: faceIdCedula, descriptor }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.success) {
+          return setAuthFeedback(false, json.message || json.error || `Error Face ID (${res.status})`);
+        }
+        stopFaceIdCamera();
+        if (faceIdMode === 'register') {
+          setAuthFeedback(true, `✅ Face ID registrado con cámara para ${faceIdCedula}.`);
+        } else {
+          setAuthFeedback(true, `✅ Sesión iniciada con Face ID para ${json.cedula}`);
+          await refreshAuthSession();
+          closeAuthModal();
+        }
+      } catch (err) {
+        setAuthFeedback(false, err.message || 'Error procesando rostro');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Capturar Rostro';
       }
     }
 

@@ -7,6 +7,7 @@ import {
   MAX_CODE_LENGTH,
   MAX_ISSUER_LENGTH,
   MAX_USER_ID_LENGTH,
+  authorizeUserAccess,
   handleRouteError,
   normalizeNonEmptyString,
   parseJsonBody,
@@ -21,9 +22,54 @@ const AUTH_PATHS = new Set([
   '/auth/register/confirm',
   '/auth/login',
   '/auth/webauthn/login',
+  '/auth/face/register',
+  '/auth/face/login',
   '/auth/session',
   '/auth/logout',
 ]);
+
+const FACE_DESCRIPTOR_LENGTH = 576;
+const FACE_MATCH_THRESHOLD = 0.72;
+
+function parseFaceDescriptor(raw: unknown): number[] {
+  if (!Array.isArray(raw) || raw.length !== FACE_DESCRIPTOR_LENGTH) {
+    throw new HttpInputError(
+      400,
+      'INVALID_FACE_DESCRIPTOR',
+      'Captura facial inválida. Ubica tu rostro dentro del óvalo e intenta de nuevo.'
+    );
+  }
+  const vec: number[] = [];
+  let normSq = 0;
+  for (const val of raw) {
+    if (typeof val !== 'number' || !Number.isFinite(val)) {
+      throw new HttpInputError(400, 'INVALID_FACE_DESCRIPTOR', 'Descriptor facial inválido.');
+    }
+    vec.push(val);
+    normSq += val * val;
+  }
+  if (normSq < 1e-3) {
+    throw new HttpInputError(
+      400,
+      'INVALID_FACE_DESCRIPTOR',
+      'Imagen demasiado oscura o uniforme. Mejora la iluminación e intenta de nuevo.'
+    );
+  }
+  return vec;
+}
+
+function cosineSimilarity(a: number[], b: number[]): number {
+  let dot = 0;
+  let normA = 0;
+  let normB = 0;
+  for (let i = 0; i < a.length; i++) {
+    dot += a[i] * b[i];
+    normA += a[i] * a[i];
+    normB += b[i] * b[i];
+  }
+  const denom = Math.sqrt(normA) * Math.sqrt(normB);
+  return denom > 0 ? dot / denom : 0;
+}
 
 const SESSION_COOKIE_NAME = 'sid';
 const SESSION_TTL_SECONDS = 3600;
@@ -568,6 +614,129 @@ export async function handleAuthRoutes(
       });
     } catch (err) {
       handleRouteError(req, res, err, 'POST /auth/webauthn/login');
+    }
+    return true;
+  }
+
+  // 4b. POST /auth/face/register (Registro facial con cámara)
+  if (pathname === '/auth/face/register' && method === 'POST') {
+    try {
+      const body = await parseJsonBody<{ cedula?: unknown; descriptor?: unknown }>(req);
+      const cedula = normalizeCedula(body.cedula);
+      await authorizeUserAccess(req, ctx, cedula);
+      const descriptor = parseFaceDescriptor(body.descriptor);
+
+      const user = await ctx.totpRepo.getUserByCedula(cedula);
+      if (!user) {
+        sendJson(req, res, 404, {
+          success: false,
+          error: 'USER_NOT_FOUND',
+          message: 'No existe un usuario registrado con esa cédula.',
+        });
+        return true;
+      }
+
+      await ctx.totpRepo.saveBiometricCredential({
+        userId: cedula,
+        credentialId: 'face_camera_v1',
+        publicKeyPem: JSON.stringify(descriptor),
+        type: 'face',
+        signCount: 0,
+        createdAt: new Date().toISOString(),
+      });
+
+      sendJson(req, res, 200, {
+        success: true,
+        cedula,
+        credentialId: 'face_camera_v1',
+      });
+    } catch (err) {
+      handleRouteError(req, res, err, 'POST /auth/face/register');
+    }
+    return true;
+  }
+
+  // 4c. POST /auth/face/login (Inicio de sesión facial con cámara)
+  if (pathname === '/auth/face/login' && method === 'POST') {
+    try {
+      const body = await parseJsonBody<{ cedula?: unknown; descriptor?: unknown }>(req);
+      const cedula = normalizeCedula(body.cedula);
+      const descriptor = parseFaceDescriptor(body.descriptor);
+
+      const clientIp = RateLimiter.extractClientIp(req);
+      if (!(await ctx.enforceRateLimit(req, res, 'bio', cedula, clientIp, '/auth/face/login'))) {
+        return true;
+      }
+
+      const user = await ctx.totpRepo.getUserByCedula(cedula);
+      if (!user) {
+        sendJson(req, res, 404, {
+          success: false,
+          error: 'USER_NOT_FOUND',
+          message: 'No existe un usuario registrado con esa cédula.',
+        });
+        return true;
+      }
+
+      const creds = await ctx.totpRepo.getBiometricCredentials(cedula);
+      const faceCred = creds.find((c) => c.credentialId === 'face_camera_v1' || c.type === 'face');
+      if (!faceCred) {
+        sendJson(req, res, 404, {
+          success: false,
+          error: 'FACE_NOT_REGISTERED',
+          message: 'No tienes Face ID registrado. Inicia sesión con contraseña y registra tu Face ID.',
+        });
+        return true;
+      }
+
+      let storedVec: number[];
+      try {
+        storedVec = parseFaceDescriptor(JSON.parse(faceCred.publicKeyPem));
+      } catch {
+        sendJson(req, res, 500, {
+          success: false,
+          error: 'CORRUPT_FACE_TEMPLATE',
+          message: 'Plantilla facial inválida. Registra tu Face ID nuevamente.',
+        });
+        return true;
+      }
+
+      const similarity = cosineSimilarity(storedVec, descriptor);
+      if (similarity < FACE_MATCH_THRESHOLD) {
+        await ctx.recordSecurityEvent({
+          userId: cedula,
+          clientIp,
+          endpoint: '/auth/face/login',
+          outcome: 'BIOMETRIC_FAILED',
+        });
+        sendJson(req, res, 401, {
+          success: false,
+          error: 'FACE_MISMATCH',
+          message: 'El rostro no coincide con el Face ID registrado. Centra tu rostro con buena luz.',
+          similarity: Number(similarity.toFixed(3)),
+        });
+        return true;
+      }
+
+      const session = await ctx.totpRepo.createSession(cedula, SESSION_TTL_SECONDS);
+      setSessionCookie(req, res, session.sessionId);
+      RateLimiter.resetRequestLimits('bio', cedula, clientIp);
+
+      await ctx.recordSecurityEvent({
+        userId: cedula,
+        clientIp,
+        endpoint: '/auth/face/login',
+        outcome: 'SUCCESS',
+      });
+
+      sendJson(req, res, 200, {
+        success: true,
+        cedula,
+        similarity: Number(similarity.toFixed(3)),
+        expiresAt: session.expiresAt,
+      });
+    } catch (err) {
+      handleRouteError(req, res, err, 'POST /auth/face/login');
     }
     return true;
   }
