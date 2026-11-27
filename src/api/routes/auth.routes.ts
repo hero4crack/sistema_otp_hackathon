@@ -664,7 +664,17 @@ export async function handleAuthRoutes(
       const descriptor = parseFaceDescriptor(body.descriptor);
 
       const clientIp = RateLimiter.extractClientIp(req);
-      if (!(await ctx.enforceRateLimit(req, res, 'bio', cedula, clientIp, '/auth/face/login'))) {
+      if (
+        !(await ctx.enforceRateLimit(
+          req,
+          res,
+          'face-camera',
+          cedula,
+          clientIp,
+          '/auth/face/login',
+          { maxUserAttempts: 25, maxIpAttempts: 80 }
+        ))
+      ) {
         return true;
       }
 
@@ -720,7 +730,7 @@ export async function handleAuthRoutes(
 
       const session = await ctx.totpRepo.createSession(cedula, SESSION_TTL_SECONDS);
       setSessionCookie(req, res, session.sessionId);
-      RateLimiter.resetRequestLimits('bio', cedula, clientIp);
+      RateLimiter.resetRequestLimits('face-camera', cedula, clientIp);
 
       await ctx.recordSecurityEvent({
         userId: cedula,

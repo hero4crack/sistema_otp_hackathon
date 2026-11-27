@@ -4047,7 +4047,7 @@
           if (!faceIdStream) return;
           faceIdScanTimer = setInterval(() => {
             void autoScanAndSubmitFaceId();
-          }, 500);
+          }, 650);
         }, 700);
       } catch (err) {
         stopFaceIdCamera();
@@ -4311,13 +4311,17 @@
         }
 
         // Si el rostro aún no coincide, reintentar automáticamente unos ciclos mientras se acomoda
-        if (json.error === 'FACE_MISMATCH' && faceIdAttempts < 8) {
-          if (hint) hint.textContent = `Alineando rostro... (intento ${faceIdAttempts}/8)`;
+        if (json.error === 'FACE_MISMATCH' && faceIdAttempts < 5) {
+          if (hint) hint.textContent = `Alineando rostro... (intento ${faceIdAttempts}/5)`;
           return;
         }
 
         stopFaceIdCamera();
-        setAuthFeedback(false, json.message || json.error || `Error Face ID (${res.status})`);
+        if (res.status === 429 || json.error === 'RATE_LIMITED') {
+          setAuthFeedback(false, 'Demasiados intentos seguidos. Espera unos segundos e intenta de nuevo.');
+        } else {
+          setAuthFeedback(false, json.message || json.error || `Error Face ID (${res.status})`);
+        }
       } catch (err) {
         stopFaceIdCamera();
         setAuthFeedback(false, err.message || 'Error procesando rostro');
