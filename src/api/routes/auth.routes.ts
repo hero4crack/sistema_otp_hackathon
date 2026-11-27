@@ -29,7 +29,7 @@ const AUTH_PATHS = new Set([
 ]);
 
 const FACE_DESCRIPTOR_LENGTH = 576;
-const FACE_MATCH_THRESHOLD = 0.72;
+const FACE_MATCH_THRESHOLD = 0.82;
 
 function parseFaceDescriptor(raw: unknown): number[] {
   if (!Array.isArray(raw) || raw.length !== FACE_DESCRIPTOR_LENGTH) {

@@ -4066,16 +4066,17 @@
 
       // Región central del óvalo por defecto
       let sx = Math.floor(vw * 0.25);
-      let sy = Math.floor(vh * 0.18);
+      let sy = Math.floor(vh * 0.16);
       let sw = Math.floor(vw * 0.5);
-      let sh = Math.floor(vh * 0.64);
+      let sh = Math.floor(vh * 0.66);
+      let nativeFaceDetected = false;
 
       if ('FaceDetector' in window) {
         try {
           const detector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 });
           const faces = await detector.detect(fullCanvas);
           if (!faces || faces.length === 0) {
-            return null;
+            return { descriptor: null, reason: 'No se detecta un rostro humano en el óvalo.' };
           }
           if (faces[0].boundingBox) {
             const b = faces[0].boundingBox;
@@ -4083,36 +4084,186 @@
             sy = Math.max(0, Math.floor(b.y));
             sw = Math.min(vw - sx, Math.floor(b.width));
             sh = Math.min(vh - sy, Math.floor(b.height));
+            nativeFaceDetected = true;
           }
         } catch {
-          // Usar recorte central del óvalo si FaceDetector no está habilitado
+          // Usar validación geométrica + crominancia de piel si FaceDetector no está activo
         }
       }
 
-      const size = 24;
-      const patchCanvas = document.createElement('canvas');
-      patchCanvas.width = size;
-      patchCanvas.height = size;
-      const patchCtx = patchCanvas.getContext('2d');
-      patchCtx.drawImage(fullCanvas, sx, sy, sw, sh, 0, 0, size, size);
-      const data = patchCtx.getImageData(0, 0, size, size).data;
+      // Analizar parche de 48x48 para validar que realmente hay un rostro en el óvalo
+      const analSize = 48;
+      const analCanvas = document.createElement('canvas');
+      analCanvas.width = analSize;
+      analCanvas.height = analSize;
+      const analCtx = analCanvas.getContext('2d');
+      analCtx.drawImage(fullCanvas, sx, sy, sw, sh, 0, 0, analSize, analSize);
+      const rgba = analCtx.getImageData(0, 0, analSize, analSize).data;
 
-      const gray = [];
+      const gray48 = new Float32Array(analSize * analSize);
       let sum = 0;
-      for (let i = 0; i < data.length; i += 4) {
-        const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-        gray.push(lum);
-        sum += lum;
-      }
-      const mean = sum / gray.length;
-      let varSum = 0;
-      for (const g of gray) varSum += (g - mean) * (g - mean);
-      const stdDev = Math.sqrt(varSum / gray.length);
-      if (mean < 22 || mean > 238 || stdDev < 14) {
-        return null;
+      let skinPixels = 0;
+      let innerPixels = 0;
+
+      for (let y = 0; y < analSize; y++) {
+        for (let x = 0; x < analSize; x++) {
+          const idx = (y * analSize + x) * 4;
+          const r = rgba[idx];
+          const g = rgba[idx + 1];
+          const b = rgba[idx + 2];
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          gray48[y * analSize + x] = lum;
+          sum += lum;
+
+          // Verificar tono de piel (espacio YCbCr) en la elipse interior del óvalo
+          const nx = (x - analSize / 2) / (analSize * 0.42);
+          const ny = (y - analSize / 2) / (analSize * 0.46);
+          if (nx * nx + ny * ny <= 1) {
+            innerPixels++;
+            const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+            const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+            if (cb >= 77 && cb <= 127 && cr >= 133 && cr <= 175 && lum > 35) {
+              skinPixels++;
+            }
+          }
+        }
       }
 
-      return gray.map((g) => Number(((g - mean) / stdDev).toFixed(3)));
+      const mean = sum / gray48.length;
+      let varSum = 0;
+      for (let i = 0; i < gray48.length; i++) {
+        const d = gray48[i] - mean;
+        varSum += d * d;
+      }
+      const stdDev = Math.sqrt(varSum / gray48.length);
+      if (mean < 28 || mean > 232 || stdDev < 16) {
+        return { descriptor: null, reason: 'Iluminación insuficiente o cámara cubierta.' };
+      }
+
+      const skinRatio = innerPixels > 0 ? skinPixels / innerPixels : 0;
+      if (!nativeFaceDetected && (skinRatio < 0.22 || skinRatio > 0.98)) {
+        return { descriptor: null, reason: 'No se detecta un rostro en el óvalo.' };
+      }
+
+      // Simetría bilateral y energía de bordes Sobel (descarta paredes/objetos planos)
+      let symDot = 0;
+      let symLeft = 0;
+      let symRight = 0;
+      let edgeSum = 0;
+      let eyeSum = 0;
+      let eyeCount = 0;
+      let cheekSum = 0;
+      let cheekCount = 0;
+
+      for (let y = 1; y < analSize - 1; y++) {
+        for (let x = 1; x < analSize - 1; x++) {
+          const gx =
+            -gray48[(y - 1) * analSize + (x - 1)] +
+            gray48[(y - 1) * analSize + (x + 1)] -
+            2 * gray48[y * analSize + (x - 1)] +
+            2 * gray48[y * analSize + (x + 1)] -
+            gray48[(y + 1) * analSize + (x - 1)] +
+            gray48[(y + 1) * analSize + (x + 1)];
+          const gy =
+            -gray48[(y - 1) * analSize + (x - 1)] -
+            2 * gray48[(y - 1) * analSize + x] -
+            gray48[(y - 1) * analSize + (x + 1)] +
+            gray48[(y + 1) * analSize + (x - 1)] +
+            2 * gray48[(y + 1) * analSize + x] +
+            gray48[(y + 1) * analSize + (x + 1)];
+          edgeSum += Math.sqrt(gx * gx + gy * gy);
+
+          if (y >= 12 && y <= 23 && x >= 10 && x <= 37) {
+            eyeSum += gray48[y * analSize + x];
+            eyeCount++;
+          } else if (y >= 26 && y <= 35 && x >= 12 && x <= 35) {
+            cheekSum += gray48[y * analSize + x];
+            cheekCount++;
+          }
+        }
+        for (let x = 4; x < analSize / 2; x++) {
+          const l = gray48[y * analSize + x] - mean;
+          const r = gray48[y * analSize + (analSize - 1 - x)] - mean;
+          symDot += l * r;
+          symLeft += l * l;
+          symRight += r * r;
+        }
+      }
+
+      const avgEdge = edgeSum / ((analSize - 2) * (analSize - 2));
+      const symDenom = Math.sqrt(symLeft) * Math.sqrt(symRight);
+      const symmetry = symDenom > 0 ? symDot / symDenom : 0;
+      const avgEye = eyeCount > 0 ? eyeSum / eyeCount : mean;
+      const avgCheek = cheekCount > 0 ? cheekSum / cheekCount : mean;
+
+      if (!nativeFaceDetected) {
+        if (avgEdge < 16) {
+          return { descriptor: null, reason: 'Imagen sin rasgos faciales definidos.' };
+        }
+        if (symmetry < 0.45) {
+          return { descriptor: null, reason: 'Centra tu rostro mirando de frente.' };
+        }
+        if (avgEye > avgCheek + 12) {
+          return { descriptor: null, reason: 'Alinea tus ojos en la parte superior del óvalo.' };
+        }
+      }
+
+      const zNorm = (arr) => {
+        let m = 0;
+        for (let i = 0; i < arr.length; i++) m += arr[i];
+        m /= arr.length;
+        let v = 0;
+        for (let i = 0; i < arr.length; i++) v += (arr[i] - m) * (arr[i] - m);
+        const sd = Math.sqrt(v / arr.length) || 1;
+        return Array.from(arr, (val) => Number(((val - m) / sd).toFixed(3)));
+      };
+
+      // Descriptor discriminativo de 576 dimensiones:
+      // 256 (intensidad 16x16) + 256 (bordes Sobel 16x16) + 64 (contraste regional 8x8)
+      const g16 = new Float32Array(256);
+      const e16 = new Float32Array(256);
+      for (let by = 0; by < 16; by++) {
+        for (let bx = 0; bx < 16; bx++) {
+          let gs = 0;
+          let es = 0;
+          for (let dy = 0; dy < 3; dy++) {
+            for (let dx = 0; dx < 3; dx++) {
+              const py = by * 3 + dy;
+              const px = bx * 3 + dx;
+              gs += gray48[py * analSize + px];
+              if (py > 0 && py < analSize - 1 && px > 0 && px < analSize - 1) {
+                const gx = gray48[py * analSize + (px + 1)] - gray48[py * analSize + (px - 1)];
+                const gy = gray48[(py + 1) * analSize + px] - gray48[(py - 1) * analSize + px];
+                es += Math.sqrt(gx * gx + gy * gy);
+              }
+            }
+          }
+          g16[by * 16 + bx] = gs / 9;
+          e16[by * 16 + bx] = es / 9;
+        }
+      }
+
+      const c8 = new Float32Array(64);
+      for (let by = 0; by < 8; by++) {
+        for (let bx = 0; bx < 8; bx++) {
+          let gxSum = 0;
+          for (let dy = 0; dy < 6; dy++) {
+            for (let dx = 0; dx < 6; dx++) {
+              const py = by * 6 + dy;
+              const px = bx * 6 + dx;
+              if (px > 0 && px < analSize - 1) {
+                gxSum += gray48[py * analSize + (px + 1)] - gray48[py * analSize + (px - 1)];
+              }
+            }
+          }
+          c8[by * 8 + bx] = gxSum / 36;
+        }
+      }
+
+      return {
+        descriptor: [...zNorm(g16), ...zNorm(e16), ...zNorm(c8)],
+        reason: null,
+      };
     }
 
     async function autoScanAndSubmitFaceId() {
@@ -4123,11 +4274,14 @@
       faceIdBusy = true;
       const hint = document.getElementById('faceid-camera-hint');
       try {
-        const descriptor = await extractFaceDescriptor(video);
-        if (!descriptor) {
-          if (hint) hint.textContent = 'Ubica tu rostro en el óvalo con buena iluminación...';
+        const extracted = await extractFaceDescriptor(video);
+        if (!extracted || !extracted.descriptor) {
+          if (hint) {
+            hint.textContent = (extracted && extracted.reason) || 'Ubica tu rostro en el óvalo...';
+          }
           return;
         }
+        const descriptor = extracted.descriptor;
 
         faceIdAttempts += 1;
         if (hint) {
