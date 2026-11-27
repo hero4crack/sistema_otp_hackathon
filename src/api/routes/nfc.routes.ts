@@ -4,6 +4,7 @@ import {
   HttpInputError,
   MAX_PEM_LENGTH,
   MAX_USER_ID_LENGTH,
+  authorizeUserAccess,
   classifyNfcFailureOutcome,
   handleRouteError,
   normalizeNonEmptyString,
@@ -40,6 +41,23 @@ export async function handleNfcRoutes(
       }>(req);
 
       const userId = normalizeNonEmptyString(body.userId, 'userId', MAX_USER_ID_LENGTH);
+      const clientIp = RateLimiter.extractClientIp(req);
+      if (
+        !(await ctx.enforceRateLimit(
+          req,
+          res,
+          'nfc-register',
+          userId,
+          clientIp,
+          '/auth/2fa/nfc/register',
+          { maxUserAttempts: 10, maxIpAttempts: 60 }
+        ))
+      ) {
+        return true;
+      }
+
+      await authorizeUserAccess(req, ctx, userId);
+
       const name = normalizeNonEmptyString(body.name, 'name', 128);
       const nfcUid = normalizeNonEmptyString(body.nfcUid, 'nfcUid', 64);
 
@@ -48,10 +66,15 @@ export async function handleNfcRoutes(
         publicKeyPem = normalizeNonEmptyString(body.publicKeyPem, 'publicKeyPem', MAX_PEM_LENGTH);
       } else {
         const spkiBase64 = normalizeNonEmptyString(body.spkiBase64, 'spkiBase64', MAX_PEM_LENGTH);
-        const stdB64 = Buffer.from(
-          spkiBase64,
-          spkiBase64.includes('-') || spkiBase64.includes('_') ? 'base64url' : 'base64'
-        ).toString('base64');
+        let stdB64: string;
+        try {
+          stdB64 = Buffer.from(
+            spkiBase64,
+            spkiBase64.includes('-') || spkiBase64.includes('_') ? 'base64url' : 'base64'
+          ).toString('base64');
+        } catch {
+          throw new HttpInputError(400, 'INVALID_NFC_KEY', 'Clave pública SPKI NFC inválida');
+        }
         const wrapped = stdB64.match(/.{1,64}/g)?.join('\n') ?? stdB64;
         publicKeyPem = `-----BEGIN PUBLIC KEY-----\n${wrapped}\n-----END PUBLIC KEY-----`;
       }
@@ -77,27 +100,28 @@ export async function handleNfcRoutes(
         initialCounter = body.initialCounter;
       }
 
-      const key = ctx.engine.registerNfcKey({
-        userId,
-        name,
-        nfcUid,
-        publicKeyPem,
-        credentialId,
-        initialCounter,
-      });
+      let key: ReturnType<typeof ctx.engine.registerNfcKey>;
+      try {
+        key = ctx.engine.registerNfcKey({
+          userId,
+          name,
+          nfcUid,
+          publicKeyPem,
+          credentialId,
+          initialCounter,
+        });
+      } catch {
+        throw new HttpInputError(
+          400,
+          'INVALID_NFC_KEY',
+          'Datos de llave física NFC o clave pública inválidos'
+        );
+      }
       await ctx.totpRepo.saveNfcKey(key);
 
       sendJson(req, res, 200, { success: true, key });
     } catch (err) {
-      if (err instanceof HttpInputError) {
-        handleRouteError(req, res, err, 'POST /auth/2fa/nfc/register');
-      } else {
-        sendJson(req, res, 400, {
-          success: false,
-          error: 'INVALID_NFC_KEY',
-          message: err instanceof Error ? err.message : String(err),
-        });
-      }
+      handleRouteError(req, res, err, 'POST /auth/2fa/nfc/register');
     }
     return true;
   }
@@ -110,6 +134,18 @@ export async function handleNfcRoutes(
         'userId',
         MAX_USER_ID_LENGTH
       );
+      const clientIp = RateLimiter.extractClientIp(req);
+      if (
+        !(await ctx.enforceRateLimit(req, res, 'nfc-keys', userId, clientIp, '/auth/2fa/nfc/keys', {
+          maxUserAttempts: 15,
+          maxIpAttempts: 60,
+        }))
+      ) {
+        return true;
+      }
+
+      await authorizeUserAccess(req, ctx, userId);
+
       const keys = (await ctx.hydrateUserNfcKeys(userId)).map((k) => ({
         id: k.id,
         userId: k.userId,
@@ -134,6 +170,23 @@ export async function handleNfcRoutes(
       const body = await parseJsonBody<{ userId?: unknown; keyId?: unknown }>(req);
       const userId = normalizeNonEmptyString(body.userId, 'userId', MAX_USER_ID_LENGTH);
       const keyId = normalizeNonEmptyString(body.keyId, 'keyId', 128);
+      const clientIp = RateLimiter.extractClientIp(req);
+      if (
+        !(await ctx.enforceRateLimit(
+          req,
+          res,
+          'nfc-remove',
+          userId,
+          clientIp,
+          '/auth/2fa/nfc/remove',
+          { maxUserAttempts: 10, maxIpAttempts: 60 }
+        ))
+      ) {
+        return true;
+      }
+
+      await authorizeUserAccess(req, ctx, userId);
+
       const removedDb = await ctx.totpRepo.deleteNfcKey(userId, keyId);
       const removedMem = ctx.engine.nfcManager.removeKey(userId, keyId);
       if (!removedDb && !removedMem) {
@@ -156,6 +209,21 @@ export async function handleNfcRoutes(
     try {
       const body = await parseJsonBody<{ userId?: unknown; ttlMs?: unknown }>(req);
       const userId = normalizeNonEmptyString(body.userId, 'userId', MAX_USER_ID_LENGTH);
+      const clientIp = RateLimiter.extractClientIp(req);
+      if (
+        !(await ctx.enforceRateLimit(
+          req,
+          res,
+          'challenge',
+          userId,
+          clientIp,
+          '/auth/2fa/nfc/challenge',
+          { maxUserAttempts: 15, maxIpAttempts: 60 }
+        ))
+      ) {
+        return true;
+      }
+
       const ttlMs = parseOptionalTtlMs(body.ttlMs);
       await ctx.hydrateUserNfcKeys(userId);
       const challenge = ctx.engine.createNfcChallenge(userId, ttlMs);

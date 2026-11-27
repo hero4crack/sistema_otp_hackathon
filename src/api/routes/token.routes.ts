@@ -1,3 +1,4 @@
+import { RateLimiter } from '../middleware/rate-limit.middleware.js';
 import {
   handleRouteError,
   normalizeNonEmptyString,
@@ -28,6 +29,21 @@ export async function handleTokenRoutes(
   if (pathname === '/auth/2fa/token/verify' && method === 'POST') {
     try {
       const body = await parseJsonBody<{ token?: unknown }>(req);
+      const clientIp = RateLimiter.extractClientIp(req);
+      if (
+        !(await ctx.enforceRateLimit(
+          req,
+          res,
+          'token-verify',
+          clientIp,
+          clientIp,
+          '/auth/2fa/token/verify',
+          { maxUserAttempts: 30, maxIpAttempts: 60 }
+        ))
+      ) {
+        return true;
+      }
+
       const authHeader = req.headers.authorization;
       let candidateToken: unknown = body.token;
 

@@ -36,6 +36,12 @@ export class HttpInputError extends Error {
   }
 }
 
+export interface RateLimitOptions {
+  maxUserAttempts?: number;
+  maxIpAttempts?: number;
+  windowMs?: number;
+}
+
 export interface RouteContext {
   totpRepo: TotpRepository;
   engine: TotpEngine;
@@ -54,7 +60,8 @@ export interface RouteContext {
     scope: string,
     userId: string,
     clientIp: string,
-    endpoint: string
+    endpoint: string,
+    limits?: RateLimitOptions
   ): Promise<boolean>;
   hydrateUserBiometrics(userId: string): Promise<BiometricCredentialRecord[]>;
   hydrateUserNfcKeys(userId: string): Promise<NfcPhysicalKey[]>;
@@ -388,6 +395,12 @@ export function handleRouteError(
   });
 }
 
+function safeCompareSecret(provided: string, expected: string): boolean {
+  const providedBuf = Buffer.from(provided, 'utf8');
+  const expectedBuf = Buffer.from(expected, 'utf8');
+  return providedBuf.length === expectedBuf.length && timingSafeEqual(providedBuf, expectedBuf);
+}
+
 export function checkAdminAccess(req: IncomingMessage): void {
   const configuredKey = process.env.ADMIN_API_KEY?.trim();
   if (!configuredKey) {
@@ -402,21 +415,96 @@ export function checkAdminAccess(req: IncomingMessage): void {
   }
 
   const provided = req.headers['x-admin-key'];
-  if (typeof provided !== 'string') {
+  if (typeof provided !== 'string' || !safeCompareSecret(provided, configuredKey)) {
     throw new HttpInputError(
       403,
       'ADMIN_UNAUTHORIZED',
       'Clave administrativa inválida o ausente (x-admin-key)'
     );
   }
+}
 
-  const providedBuf = Buffer.from(provided, 'utf8');
-  const configuredBuf = Buffer.from(configuredKey, 'utf8');
-  if (providedBuf.length !== configuredBuf.length || !timingSafeEqual(providedBuf, configuredBuf)) {
+/**
+ * Exige autorización de propietario (`Authorization: Bearer <jwt>` con `sub === targetUserId`),
+ * credencial interna de servicio (`x-service-key` / `INTERNAL_SERVICE_KEY`) o clave admin (`x-admin-key`).
+ * En entorno de pruebas sin `REQUIRE_USER_AUTH=true` ni `INTERNAL_SERVICE_KEY` permite llamadas sin
+ * cabeceras de autorización para preservar compatibilidad con flujos locales heredados, pero valida
+ * estrictamente cualquier credencial que sí sea enviada.
+ */
+export async function authorizeUserAccess(
+  req: IncomingMessage,
+  ctx: RouteContext,
+  targetUserId: string
+): Promise<void> {
+  const rawServiceKey = req.headers['x-service-key'];
+  if (rawServiceKey !== undefined) {
+    const configuredServiceKey = process.env.INTERNAL_SERVICE_KEY?.trim();
+    if (
+      typeof rawServiceKey !== 'string' ||
+      !configuredServiceKey ||
+      !safeCompareSecret(rawServiceKey, configuredServiceKey)
+    ) {
+      throw new HttpInputError(
+        403,
+        'UNAUTHORIZED_SERVICE',
+        'Clave interna de servicio inválida o no configurada (x-service-key)'
+      );
+    }
+    return;
+  }
+
+  if (req.headers['x-admin-key'] !== undefined) {
+    checkAdminAccess(req);
+    return;
+  }
+
+  const rawAuth = req.headers.authorization;
+  if (rawAuth !== undefined) {
+    const match = typeof rawAuth === 'string' ? rawAuth.trim().match(/^Bearer\s+(.+)$/i) : null;
+    const token = match?.[1]?.trim();
+    if (!token) {
+      throw new HttpInputError(401, 'UNAUTHORIZED', 'Cabecera Authorization Bearer inválida');
+    }
+
+    const verified = ctx.jwtService.verifySessionToken(token);
+    if (!verified.valid || !verified.payload) {
+      throw new HttpInputError(
+        401,
+        verified.reason || 'INVALID_TOKEN',
+        'Token de sesión inválido o expirado'
+      );
+    }
+
+    const revoked = await ctx.totpRepo.isSessionRevoked(
+      verified.payload.jti,
+      verified.payload.sub,
+      verified.payload.iat
+    );
+    if (revoked) {
+      throw new HttpInputError(401, 'TOKEN_REVOKED', 'El token de sesión ha sido revocado');
+    }
+
+    if (verified.payload.sub !== targetUserId) {
+      throw new HttpInputError(
+        403,
+        'USER_MISMATCH',
+        'El token de sesión no pertenece al userId solicitado'
+      );
+    }
+    return;
+  }
+
+  const isTestEnv = process.env.NODE_ENV === 'test' || process.env.VITEST === 'true';
+  const requireUserAuth = process.env.REQUIRE_USER_AUTH === 'true';
+  const hasServiceKeyConfigured = Boolean(process.env.INTERNAL_SERVICE_KEY?.trim());
+  const allowInsecureDev =
+    process.env.ALLOW_INSECURE_USER_ROUTES === 'true' && process.env.NODE_ENV !== 'production';
+
+  if (requireUserAuth || hasServiceKeyConfigured || (!isTestEnv && !allowInsecureDev)) {
     throw new HttpInputError(
-      403,
-      'ADMIN_UNAUTHORIZED',
-      'Clave administrativa inválida o ausente (x-admin-key)'
+      401,
+      'UNAUTHORIZED',
+      'Se requiere Authorization Bearer válido o clave interna de servicio para operar sobre este usuario'
     );
   }
 }

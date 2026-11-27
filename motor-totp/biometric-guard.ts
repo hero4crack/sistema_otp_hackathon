@@ -3,7 +3,13 @@
  * Exige registro de credencial con clave pública real y verificación criptográfica estricta.
  */
 
-import { createHash, createPublicKey, randomBytes, verify as cryptoVerify } from 'node:crypto';
+import {
+  createHash,
+  createPublicKey,
+  randomBytes,
+  timingSafeEqual,
+  verify as cryptoVerify,
+} from 'node:crypto';
 import type {
   BiometricChallenge,
   BiometricCredentialRecord,
@@ -16,6 +22,7 @@ export interface RegisterBiometricCredentialInput {
   credentialId: string;
   publicKeyPem: string;
   type?: 'fingerprint' | 'face' | 'webauthn' | 'platform';
+  signCount?: number;
 }
 
 export class BiometricGuard {
@@ -23,9 +30,18 @@ export class BiometricGuard {
   private readonly challenges = new Map<string, BiometricChallenge>();
   private readonly credentials = new Map<string, BiometricCredentialRecord>();
   private readonly rpId: string;
+  private readonly expectedOrigin?: string;
 
-  constructor(rpId = 'localhost') {
+  constructor(
+    rpId = process.env.WEBAUTHN_RP_ID?.trim() || 'localhost',
+    expectedOrigin = process.env.WEBAUTHN_ORIGIN?.trim() || undefined
+  ) {
     this.rpId = rpId;
+    this.expectedOrigin = expectedOrigin;
+  }
+
+  getRpId(): string {
+    return this.rpId;
   }
 
   /**
@@ -48,6 +64,7 @@ export class BiometricGuard {
       credentialId,
       publicKeyPem: input.publicKeyPem,
       type: input.type ?? 'webauthn',
+      signCount: input.signCount ?? 0,
       createdAt: new Date().toISOString(),
     };
 
@@ -77,7 +94,7 @@ export class BiometricGuard {
 
   /**
    * Verifica una aserción real de WebAuthn (authenticatorData + clientDataJSON + signature)
-   * exigiendo flags UP (User Present) y UV (User Verified / Huella real)
+   * exigiendo rpIdHash, origin, flags UP/UV, firma sobre bytes crudos y signCount anti-clonación.
    */
   verifyWebAuthnAssertion(input: {
     challengeId: string;
@@ -86,6 +103,7 @@ export class BiometricGuard {
     authenticatorDataB64: string;
     clientDataJsonB64: string;
     signatureB64: string;
+    expectedOrigin?: string;
   }): BiometricVerifyResult {
     const challenge = this.challenges.get(input.challengeId);
     if (!challenge) {
@@ -106,18 +124,42 @@ export class BiometricGuard {
     }
 
     try {
+      // Hashear sobre los bytes crudos decodificados sin reformatear el JSON
       const clientDataBuf = Buffer.from(input.clientDataJsonB64, 'base64url');
       const clientData = JSON.parse(clientDataBuf.toString('utf8')) as {
         type?: string;
         challenge?: string;
+        origin?: string;
       };
       if (clientData.type !== 'webauthn.get' || clientData.challenge !== challenge.nonce) {
         return { valid: false, reason: 'INVALID_BIOMETRIC_PROOF' };
       }
 
+      const expectedOrigin = input.expectedOrigin ?? this.expectedOrigin;
+      if (expectedOrigin) {
+        if (clientData.origin !== expectedOrigin) {
+          return { valid: false, reason: 'ORIGIN_MISMATCH' };
+        }
+      } else if (clientData.origin) {
+        const originUrl = new URL(clientData.origin);
+        const targetRpId = challenge.rpId || this.rpId;
+        const validLocalAlias = targetRpId === 'localhost' && originUrl.hostname === '127.0.0.1';
+        if (originUrl.hostname !== targetRpId && !validLocalAlias) {
+          return { valid: false, reason: 'ORIGIN_MISMATCH' };
+        }
+      }
+
       const authData = Buffer.from(input.authenticatorDataB64, 'base64url');
       if (authData.length < 37) {
         return { valid: false, reason: 'INVALID_BIOMETRIC_PROOF' };
+      }
+
+      // Primeros 32 bytes: SHA-256(rpId)
+      const expectedRpIdHash = createHash('sha256')
+        .update(challenge.rpId || this.rpId)
+        .digest();
+      if (!timingSafeEqual(authData.subarray(0, 32), expectedRpIdHash)) {
+        return { valid: false, reason: 'RP_ID_MISMATCH' };
       }
 
       // Byte 32 de authenticatorData: bit 0 = UP (User Present), bit 2 = UV (User Verified / Huella)
@@ -126,6 +168,13 @@ export class BiometricGuard {
       const userVerified = (flags & 0x04) !== 0;
       if (!userPresent || !userVerified) {
         return { valid: false, reason: 'INVALID_BIOMETRIC_PROOF' };
+      }
+
+      // Bytes 33..36: signCount (uint32 big-endian) anti-clonación
+      const signCount = authData.readUInt32BE(33);
+      const prevCount = registered.signCount ?? 0;
+      if (prevCount > 0 && signCount <= prevCount) {
+        return { valid: false, reason: 'CLONE_DETECTED' };
       }
 
       const clientDataHash = createHash('sha256').update(clientDataBuf).digest();
@@ -137,10 +186,13 @@ export class BiometricGuard {
         return { valid: false, reason: 'INVALID_BIOMETRIC_PROOF' };
       }
 
+      registered.signCount = signCount;
+
       return {
         valid: true,
         verifiedAt: new Date().toISOString(),
         credentialId: input.credentialId,
+        signCount,
       };
     } catch {
       return { valid: false, reason: 'INVALID_BIOMETRIC_PROOF' };

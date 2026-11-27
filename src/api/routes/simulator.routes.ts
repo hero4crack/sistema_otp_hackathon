@@ -16,7 +16,12 @@ export class SimulatorRoutes {
 
   /** Maneja una petición que empiece por /api/simulator/. Devuelve true si la petición fue procesada. */
   async handleRequest(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
-    const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+    let url: URL;
+    try {
+      url = new URL(req.url || '/', 'http://localhost');
+    } catch {
+      return false;
+    }
     if (!url.pathname.startsWith('/api/simulator/')) {
       return false; // no es ruta del simulador
     }

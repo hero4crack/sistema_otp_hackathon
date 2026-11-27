@@ -33,7 +33,13 @@ export interface SignSessionInput {
 export interface JwtVerifyResult {
   valid: boolean;
   payload?: SessionTokenPayload;
-  reason?: 'INVALID_FORMAT' | 'INVALID_ALGORITHM' | 'INVALID_SIGNATURE' | 'TOKEN_EXPIRED';
+  reason?:
+    | 'INVALID_FORMAT'
+    | 'INVALID_ALGORITHM'
+    | 'INVALID_SIGNATURE'
+    | 'TOKEN_EXPIRED'
+    | 'INVALID_ISSUER'
+    | 'INVALID_CLAIMS';
 }
 
 export interface PublicKeyInfo {
@@ -198,8 +204,22 @@ export class JwtService {
     }
 
     const now = Math.floor(Date.now() / 1000);
-    if (typeof payload.exp !== 'number' || now >= payload.exp) {
+    if (typeof payload.exp !== 'number' || !Number.isFinite(payload.exp) || now >= payload.exp) {
       return { valid: false, reason: 'TOKEN_EXPIRED' };
+    }
+
+    if (payload.iss !== this.issuer) {
+      return { valid: false, reason: 'INVALID_ISSUER' };
+    }
+
+    if (
+      typeof payload.sub !== 'string' ||
+      payload.sub.trim().length === 0 ||
+      typeof payload.jti !== 'string' ||
+      payload.jti.trim().length === 0 ||
+      payload.mfa !== true
+    ) {
+      return { valid: false, reason: 'INVALID_CLAIMS' };
     }
 
     return {

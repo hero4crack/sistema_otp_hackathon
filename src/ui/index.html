@@ -98,55 +98,55 @@
 
     /* ==========================================================================
        MODO OSCURO (Dark Mode Manual)
-       Superficies grafito y azul noche profundo (sin negro puro #000)
+       Paleta neutra tipo pizarra/grafito profundo (lienzo #0B0F19, tarjeta #111827, subtarjetas #1E293B)
        conservando el acento seleccionado por el usuario.
        ========================================================================== */
     [data-mode="dark"] {
-      --bg-page: #0b1120;
-      --surface: #131c31;
-      --surface-subtle: #1a253c;
-      --surface-card: #131c31;
-      --text-main: #f1f5f9;
+      --bg-page: #0b0f19;
+      --surface: #111827;
+      --surface-subtle: #1e293b;
+      --surface-card: #111827;
+      --text-main: #f8fafc;
       --text-muted: #94a3b8;
-      --border-subtle: #22304d;
-      --border-card: #273757;
+      --border-subtle: #334155;
+      --border-card: #1e293b;
       --hairline: rgba(255, 255, 255, 0.08);
 
-      --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.4);
-      --shadow-md: 0 4px 8px -1px rgba(0, 0, 0, 0.5);
-      --shadow-lg: 0 20px 40px -5px rgba(0, 0, 0, 0.65);
-      --shadow-float: 0 16px 32px rgba(0, 0, 0, 0.7);
+      --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.5);
+      --shadow-md: 0 4px 8px -1px rgba(0, 0, 0, 0.6);
+      --shadow-lg: 0 20px 40px -5px rgba(0, 0, 0, 0.75);
+      --shadow-float: 0 16px 32px rgba(0, 0, 0, 0.8);
 
       /* Variaciones de acento en oscuro */
-      --primary-soft: rgba(26, 115, 232, 0.18);
-      --primary-border: rgba(26, 115, 232, 0.4);
-      --primary-ambient: rgba(26, 115, 232, 0.15);
-      --accent-soft: rgba(242, 153, 0, 0.18);
-      --danger-soft: rgba(217, 48, 37, 0.2);
-      --success-soft: rgba(30, 142, 62, 0.2);
+      --primary-soft: rgba(26, 115, 232, 0.2);
+      --primary-border: rgba(26, 115, 232, 0.45);
+      --primary-ambient: rgba(26, 115, 232, 0.18);
+      --accent-soft: rgba(242, 153, 0, 0.2);
+      --danger-soft: rgba(217, 48, 37, 0.22);
+      --success-soft: rgba(30, 142, 62, 0.22);
     }
 
     [data-mode="dark"][data-theme="esmeralda"] {
-      --primary-soft: rgba(5, 150, 105, 0.18);
-      --primary-border: rgba(5, 150, 105, 0.4);
-      --primary-ambient: rgba(5, 150, 105, 0.15);
+      --primary-soft: rgba(5, 150, 105, 0.2);
+      --primary-border: rgba(5, 150, 105, 0.45);
+      --primary-ambient: rgba(5, 150, 105, 0.18);
     }
     [data-mode="dark"][data-theme="tricolor"] {
-      --primary-soft: rgba(185, 28, 28, 0.18);
-      --primary-border: rgba(185, 28, 28, 0.4);
-      --primary-ambient: rgba(185, 28, 28, 0.15);
+      --primary-soft: rgba(220, 38, 38, 0.2);
+      --primary-border: rgba(220, 38, 38, 0.45);
+      --primary-ambient: rgba(220, 38, 38, 0.18);
     }
     [data-mode="dark"][data-theme="violeta"] {
-      --primary-soft: rgba(124, 58, 237, 0.18);
-      --primary-border: rgba(124, 58, 237, 0.4);
-      --primary-ambient: rgba(124, 58, 237, 0.15);
+      --primary-soft: rgba(124, 58, 237, 0.2);
+      --primary-border: rgba(124, 58, 237, 0.45);
+      --primary-ambient: rgba(124, 58, 237, 0.18);
     }
     [data-mode="dark"][data-theme="grafito"] {
       --primary: #94a3b8;
       --primary-hover: #cbd5e1;
-      --primary-soft: rgba(148, 163, 184, 0.18);
-      --primary-border: rgba(148, 163, 184, 0.4);
-      --primary-ambient: rgba(148, 163, 184, 0.15);
+      --primary-soft: rgba(148, 163, 184, 0.2);
+      --primary-border: rgba(148, 163, 184, 0.45);
+      --primary-ambient: rgba(148, 163, 184, 0.18);
     }
 
     /* Reset global y prevención de desbordamiento horizontal en móviles */
@@ -241,16 +241,19 @@
       flex: 1;
     }
 
+    .brand-logo-emblem,
     .brand-logo-svg,
     .brand-logo-img {
       width: 40px;
       height: 40px;
       object-fit: contain;
       flex-shrink: 0;
-      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.12));
+      filter: drop-shadow(0 2px 5px rgba(0,0,0,0.15));
       transition: transform 0.25s ease;
+      display: block;
     }
 
+    .brand-logo-emblem:hover,
     .brand-logo-svg:hover,
     .brand-logo-img:hover {
       transform: scale(1.08) rotate(-2deg);
@@ -350,10 +353,19 @@
       align-items: center;
       gap: 8px;
       padding: 0 16px 12px;
+      position: relative;
+    }
+
+    .header-chips-scroll {
+      display: flex;
+      align-items: center;
+      gap: 6px;
       overflow-x: auto;
       scrollbar-width: none;
+      min-width: 0;
+      flex: 1;
     }
-    .header-chips-row::-webkit-scrollbar { display: none; }
+    .header-chips-scroll::-webkit-scrollbar { display: none; }
 
     .status-chip {
       display: inline-flex;
@@ -390,28 +402,89 @@
     }
 
     /* ==========================================================================
-       BARRA DE TIEMPO GLOBAL LUMINOSA
+       INDICADOR RADIAL SVG DE CUENTA REGRESIVA TOTP Y DIVISOR HAIRLINE
        ========================================================================== */
-    .time-progress-bar-container {
+    .header-hairline-divider {
       width: 100%;
-      height: 4px;
-      background: var(--surface-subtle);
+      height: 1px;
+      background: var(--border-subtle);
+    }
+
+    .radial-countdown-wrap {
       position: relative;
-      overflow: hidden;
+      width: 38px;
+      height: 38px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-left: auto;
+      flex-shrink: 0;
+      transition: transform 0.25s ease;
     }
 
-    .time-progress-bar-fill {
-      height: 100%;
-      width: 100%;
-      background: linear-gradient(90deg, var(--primary), var(--primary-hover));
-      box-shadow: 0 0 8px var(--primary-glow);
-      transform-origin: left center;
-      transition: width 0.3s linear, background 0.3s ease;
+    .radial-countdown-svg {
+      width: 38px;
+      height: 38px;
+      display: block;
+      transform: rotate(-90deg);
     }
 
-    .time-progress-bar-fill.expiring {
-      background: linear-gradient(90deg, var(--danger), #ef4444);
-      box-shadow: 0 0 10px rgba(217, 48, 37, 0.6);
+    .radial-track {
+      stroke: var(--border-subtle);
+      opacity: 0.65;
+    }
+
+    [data-mode="dark"] .radial-track {
+      stroke: rgba(255, 255, 255, 0.14);
+      opacity: 1;
+    }
+
+    .radial-progress {
+      stroke: var(--primary);
+      stroke-linecap: round;
+      filter: drop-shadow(0 0 5px var(--primary-glow));
+      transition: stroke 0.3s ease, filter 0.3s ease;
+      will-change: stroke-dashoffset;
+    }
+
+    .radial-seconds-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-main);
+      user-select: none;
+      pointer-events: none;
+      line-height: 1;
+      letter-spacing: -0.2px;
+      transition: color 0.3s ease;
+    }
+
+    .radial-unit {
+      font-size: 9px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-left: 0.5px;
+    }
+
+    @keyframes radial-pulse {
+      0%, 100% {
+        transform: scale(1);
+        filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.6));
+      }
+      50% {
+        transform: scale(1.08);
+        filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.95));
+      }
+    }
+
+    .radial-countdown-wrap.urgent {
+      animation: radial-pulse 1s ease-in-out infinite;
     }
 
     /* ==========================================================================
@@ -542,16 +615,18 @@
     .account-main-info {
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 4px;
       min-width: 0;
       flex: 1;
-      padding-right: 12px;
+      padding-right: 14px; /* Separación para prevenir choque con el anillo radial */
     }
 
     .account-header-line {
       display: flex;
       align-items: center;
       gap: 6px;
+      min-width: 0;
+      width: 100%;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -561,6 +636,7 @@
       font-size: 14px;
       font-weight: 700;
       color: var(--text-main);
+      flex-shrink: 0;
     }
 
     .account-username {
@@ -568,26 +644,45 @@
       color: var(--text-muted);
       overflow: hidden;
       text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .account-code-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 2px;
+      flex-wrap: wrap;
     }
 
     /* Código de 6 dígitos con formato claro */
     .totp-digits {
-      font-size: 30px;
-      font-weight: 600;
+      font-size: 28px;
+      font-weight: 700;
       letter-spacing: 0.05em;
       font-variant-numeric: tabular-nums;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
       color: var(--primary);
       line-height: 1.15;
-      margin-top: 2px;
       display: flex;
       align-items: baseline;
-      gap: 8px;
+      transition: color 0.2s ease, transform 0.15s ease;
+      cursor: pointer;
+      user-select: all;
+    }
+
+    .totp-digits:hover {
+      filter: brightness(1.15);
+      transform: scale(1.02);
     }
 
     .totp-digits.locked {
       color: var(--text-muted);
       letter-spacing: 0.15em;
-      font-size: 26px;
+      font-size: 24px;
+      cursor: default;
     }
 
     .totp-digits.expiring {
@@ -600,54 +695,181 @@
       to { opacity: 0.7; }
     }
 
-    /* Contenedor Derecho: Torta circular de cuenta regresiva (Pie / Donut) */
-    .timer-pie-wrap {
-      display: flex;
-      flex-direction: column;
+    /* Botones de acción rápida en tarjeta con espaciado y área táctil cómoda */
+    .account-actions-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-left: 8px;
+    }
+
+    .btn-card-action {
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      position: relative;
-      width: 44px;
-      height: 44px;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      padding: 0;
       flex-shrink: 0;
     }
 
-    .pie-svg {
-      width: 44px;
-      height: 44px;
+    .btn-card-action:hover {
+      background: var(--surface);
+      color: var(--text-main);
+      border-color: var(--primary-border);
+      transform: translateY(-1px);
+    }
+
+    .btn-card-action.btn-copy:hover {
+      color: var(--primary);
+      border-color: var(--primary);
+      box-shadow: 0 0 8px var(--primary-glow);
+    }
+
+    .btn-card-action.btn-copy.copied {
+      color: #10b981;
+      border-color: #10b981;
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    .btn-card-action.btn-delete:hover {
+      color: #ef4444;
+      border-color: rgba(239, 68, 68, 0.4);
+      background: rgba(239, 68, 68, 0.08);
+      transform: translateY(-1px);
+    }
+
+    /* Barra inline de confirmación para eliminar cuenta */
+    .delete-confirm-mode {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(239, 68, 68, 0.08);
+      border: 1px solid rgba(239, 68, 68, 0.28);
+      border-radius: 9px;
+      padding: 3px 7px;
+      animation: fadeInConfirm 0.16s ease-out;
+    }
+
+    @keyframes fadeInConfirm {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .delete-confirm-text {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #ef4444;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .btn-inline-cancel {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-inline-cancel:hover {
+      background: var(--surface-subtle);
+      border-color: var(--text-muted);
+    }
+
+    .btn-inline-delete {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: #ef4444;
+      color: #ffffff;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      box-shadow: 0 1px 3px rgba(239, 68, 68, 0.3);
+    }
+
+    .btn-inline-delete:hover {
+      background: #dc2626;
+      box-shadow: 0 2px 6px rgba(220, 38, 38, 0.4);
+      transform: translateY(-0.5px);
+    }
+
+    /* Anillo Radial SVG en cada tarjeta */
+    .card-radial-wrap {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: transform 0.25s ease;
+    }
+
+    .card-radial-svg {
+      width: 40px;
+      height: 40px;
+      display: block;
       transform: rotate(-90deg);
     }
 
-    .pie-bg {
-      fill: none;
-      stroke: var(--surface-subtle);
-      stroke-width: 4;
+    .card-radial-track {
+      stroke: var(--border-subtle);
+      opacity: 0.65;
     }
 
-    .pie-slice {
-      fill: none;
+    [data-mode="dark"] .card-radial-track {
+      stroke: rgba(255, 255, 255, 0.14);
+      opacity: 1;
+    }
+
+    .card-radial-progress {
       stroke: var(--primary);
-      stroke-width: 4;
       stroke-linecap: round;
-      stroke-dasharray: 100 100;
-      stroke-dashoffset: 0;
-      transition: stroke-dashoffset 0.3s linear, stroke 0.2s ease;
+      filter: drop-shadow(0 0 5px var(--primary-glow));
+      transition: stroke 0.3s ease, filter 0.3s ease;
+      will-change: stroke-dashoffset;
     }
 
-    .pie-slice.expiring {
-      stroke: var(--danger);
-    }
-
-    .pie-seconds-text {
+    .card-radial-seconds {
       position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
       font-size: 11px;
       font-weight: 700;
-      color: var(--text-main);
       font-variant-numeric: tabular-nums;
+      color: var(--text-main);
+      user-select: none;
+      pointer-events: none;
+      line-height: 1;
+      letter-spacing: -0.2px;
+      transition: color 0.3s ease;
     }
 
-    .pie-seconds-text.expiring {
-      color: var(--danger);
+    .card-radial-unit {
+      font-size: 9px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-left: 0.5px;
+    }
+
+    .card-radial-wrap.urgent {
+      animation: radial-pulse 1s ease-in-out infinite;
     }
 
     /* Estado Vacío con pulso luminoso */
@@ -675,12 +897,13 @@
       50% { transform: scale(1.04); box-shadow: 0 0 35px var(--primary-glow); }
     }
 
+    .empty-icon-emblem,
     .empty-icon-flag {
       width: 56px;
       height: 56px;
       object-fit: contain;
       display: block;
-      filter: drop-shadow(0 2px 6px rgba(0,0,0,0.15));
+      filter: drop-shadow(0 3px 8px rgba(0,0,0,0.2));
     }
 
     .empty-state h2 {
@@ -749,7 +972,7 @@
     .text-input {
       width: 100%;
       padding: 11px 14px;
-      border: 1px solid var(--border-subtle);
+      border: 1.5px solid var(--border-subtle);
       border-radius: var(--radius-sm);
       font-size: 14px;
       color: var(--text-main);
@@ -760,10 +983,22 @@
       box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.03);
     }
 
+    [data-mode="dark"] .text-input {
+      background: #1e293b;
+      border-color: #334155;
+      color: #f8fafc;
+    }
+
     .text-input:focus {
       border-color: var(--primary);
       box-shadow: 0 0 0 3px var(--primary-soft);
       background: var(--surface);
+    }
+
+    [data-mode="dark"] .text-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+      background: #1e293b;
     }
 
     .text-input.input-token {
@@ -774,6 +1009,82 @@
       font-variant-numeric: tabular-nums;
       padding: 12px 14px;
       color: var(--primary);
+    }
+
+    /* Subtarjetas en Verificar 2FA */
+    .subcard {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 18px 16px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-sm);
+      transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+
+    [data-mode="dark"] .subcard {
+      background: #1e293b;
+      border-color: #334155;
+    }
+
+    .subcard:last-child {
+      margin-bottom: 0;
+    }
+
+    /* 6 Casillas OTP (3 + 3 con separador) */
+    .otp-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 16px 0;
+    }
+
+    .otp-box-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .otp-digit {
+      width: 44px;
+      height: 48px;
+      text-align: center;
+      font-size: 20px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-main);
+      background: var(--surface);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      outline: none;
+      transition: all 0.2s ease;
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    [data-mode="dark"] .otp-digit {
+      background: #0f172a;
+      border-color: #334155;
+      color: #f8fafc;
+    }
+
+    .otp-digit:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+      transform: translateY(-1px);
+    }
+
+    .otp-digit.filled {
+      border-color: var(--primary);
+    }
+
+    .otp-dash {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-muted);
+      user-select: none;
+      padding: 0 2px;
     }
 
     .nfc-card {
@@ -850,31 +1161,41 @@
       left: 140%;
     }
 
-    .btn-tonal {
-      background: var(--primary-soft);
-      color: var(--primary);
-      border: 1px solid var(--primary-border);
-    }
-    .btn-tonal:hover {
-      background: var(--primary-border);
-      transform: translateY(-1px);
-    }
-    .btn-tonal:active {
-      transform: scale(0.98);
-    }
-
+    /* Botones Secundarios Unificados (Estilo profesional neutral y alto contraste) */
+    .btn-secondary,
+    .btn-tonal,
     .btn-outline {
-      background: transparent;
-      border: 1px solid var(--border-subtle);
-      color: var(--text-main);
-    }
-    .btn-outline:hover {
       background: var(--surface-subtle);
-      border-color: var(--primary-border);
-      color: var(--primary);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
     }
+    .btn-secondary:hover,
+    .btn-tonal:hover,
+    .btn-outline:hover {
+      background: var(--border-subtle);
+      border-color: var(--text-muted);
+      color: var(--text-main);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-sm);
+    }
+    .btn-secondary:active,
+    .btn-tonal:active,
     .btn-outline:active {
       transform: scale(0.98);
+    }
+    [data-mode="dark"] .btn-secondary,
+    [data-mode="dark"] .btn-tonal,
+    [data-mode="dark"] .btn-outline {
+      background: #1e293b;
+      border-color: #334155;
+      color: #f1f5f9;
+    }
+    [data-mode="dark"] .btn-secondary:hover,
+    [data-mode="dark"] .btn-tonal:hover,
+    [data-mode="dark"] .btn-outline:hover {
+      background: #334155;
+      border-color: #475569;
+      color: #ffffff;
     }
 
     .btn-sm {
@@ -900,7 +1221,7 @@
 
     /* ==========================================================================
        BOTÓN FLOTANTE (+) CON JERARQUÍA ELEVADA Y SEPARACIÓN DEL FOOTER
-       Anclado de forma segura dentro del área de trabajo, siempre por encima del footer
+       Visible contextual mente solo en TOTP con cuentas agregadas
        ========================================================================== */
     .fab-button {
       position: absolute;
@@ -913,7 +1234,7 @@
       border: 1px solid rgba(255, 255, 255, 0.25);
       box-shadow: 0 8px 24px var(--primary-glow), 0 4px 10px rgba(0, 0, 0, 0.15);
       cursor: pointer;
-      display: flex;
+      display: none; /* Controlado dinámicamente por JS */
       align-items: center;
       justify-content: center;
       color: #ffffff;
@@ -932,63 +1253,121 @@
       transform: scale(0.95);
     }
 
-    /* Modal / Bottom Sheet */
+    /* Modal Centrado con Backdrop Blur */
     .modal-backdrop {
-      position: absolute;
+      position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.45);
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       display: none;
-      align-items: flex-end;
+      align-items: center;
       justify-content: center;
-      z-index: 50;
-      backdrop-filter: blur(2px);
+      z-index: 9999;
+      padding: 16px;
     }
 
     .modal-backdrop.open { display: flex; }
 
     .modal-sheet {
       width: 100%;
-      max-height: 90%;
+      max-width: 460px;
+      max-height: calc(100vh - 32px);
       background: var(--surface);
-      border-radius: 20px 20px 0 0;
-      padding: 18px 16px 24px;
-      overflow-y: auto;
-      animation: sheetUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      border: 1px solid var(--border-card);
+      border-radius: 20px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--hairline);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: modalPop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    @keyframes sheetUp {
-      from { transform: translateY(40px); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
-    }
-
-    .sheet-handle {
-      width: 40px;
-      height: 4px;
-      border-radius: 4px;
-      background: var(--border-subtle);
-      margin: 0 auto 12px;
+    @keyframes modalPop {
+      from { transform: scale(0.96) translateY(12px); opacity: 0; }
+      to { transform: scale(1) translateY(0); opacity: 1; }
     }
 
     .sheet-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 14px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--surface);
+      flex-shrink: 0;
     }
 
     .sheet-title {
       font-size: 16px;
       font-weight: 700;
       color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     .sheet-close {
       background: none;
       border: none;
-      font-size: 22px;
       color: var(--text-muted);
       cursor: pointer;
-      padding: 0 4px;
+      padding: 6px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    .sheet-close:hover {
+      background: var(--surface-subtle);
+      color: var(--text-main);
+    }
+
+    .modal-body {
+      padding: 18px 20px 24px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .modal-tabs-row {
+      display: flex;
+      gap: 6px;
+      padding: 4px;
+      background: var(--surface-subtle);
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+
+    .modal-tab-btn {
+      flex: 1;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .modal-tab-btn.active {
+      background: var(--surface);
+      color: var(--text-main);
+      box-shadow: var(--shadow-sm);
+    }
+
+    [data-mode="dark"] .modal-tab-btn.active {
+      background: #1e293b;
+      color: #f8fafc;
     }
 
     .qr-container {
@@ -1038,20 +1417,8 @@
       font-weight: 600;
     }
 
-    .nfc-card {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px;
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-sm);
-      margin-bottom: 8px;
-      background: var(--surface-subtle);
-    }
-
     /* ==========================================================================
-       FOOTER INSTITUCIONAL CON LOGOS (Mincyt, Fundacite y Semilleros)
-       Línea divisoria sutil, logos con altura uniforme y tipografía refinada.
+       FOOTER INSTITUCIONAL CON LOGOS EN CÁPSULA ÚNICA (Mincyt, Fundacite y Semilleros)
        ========================================================================== */
     .app-footer {
       background: var(--surface);
@@ -1068,13 +1435,23 @@
       transition: background-color 0.3s ease, border-color 0.3s ease;
     }
 
-    .footer-logos-row {
-      display: flex;
+    .footer-logos-capsule {
+      display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 20px;
-      flex-wrap: wrap;
-      width: 100%;
+      padding: 8px 22px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: 9999px;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.3s ease;
+    }
+
+    [data-mode="dark"] .footer-logos-capsule {
+      background: rgba(255, 255, 255, 0.94);
+      border-color: rgba(255, 255, 255, 0.2);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
     }
 
     .footer-logo-link {
@@ -1083,27 +1460,27 @@
       justify-content: center;
       text-decoration: none;
       transition: transform 0.2s ease, opacity 0.2s ease;
-      background: #ffffff;
-      padding: 4px 8px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-subtle);
+      background: transparent;
+      padding: 0;
+      border: none;
     }
 
     [data-mode="dark"] .footer-logo-link {
-      background: #ffffff; /* Conservar fondo blanco para logos institucionales oficiales */
+      background: transparent;
+      border: none;
     }
 
     .footer-logo-link:hover {
       transform: translateY(-2px);
       opacity: 0.95;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
     }
 
     .footer-logo-img {
-      height: 36px;
+      height: 32px;
       width: auto;
       max-width: 105px;
       object-fit: contain;
+      display: block;
     }
 
     .footer-credits {
@@ -1117,6 +1494,66 @@
     .footer-credits strong {
       color: var(--text-main);
       font-weight: 600;
+    }
+
+    /* Notificaciones Toast Flotantes */
+    .toast-container {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+      pointer-events: none;
+      max-width: 90vw;
+      width: 420px;
+    }
+
+    .toast-item {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 0 0 1px var(--hairline);
+      color: var(--text-main);
+      font-size: 13px;
+      width: 100%;
+      animation: toastIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    @keyframes toastIn {
+      from { transform: translateY(-12px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .toast-item.toast-success { border-left: 4px solid var(--success, #10b981); }
+    .toast-item.toast-danger { border-left: 4px solid var(--danger, #ef4444); }
+    .toast-item.toast-warning { border-left: 4px solid var(--accent, #f59e0b); }
+    .toast-item.toast-info { border-left: 4px solid var(--primary, #1a73e8); }
+
+    .toast-close-btn {
+      margin-left: auto;
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text-muted);
+      padding: 4px;
+      border-radius: 4px;
+      display: inline-flex;
+      transition: color 0.2s;
+    }
+
+    .toast-close-btn:hover {
+      color: var(--text-main);
     }
 
     /* Media queries para móviles */
@@ -1184,15 +1621,15 @@
       .totp-digits {
         font-size: 26px;
       }
-      .timer-pie-wrap {
-        width: 38px;
-        height: 38px;
+      .card-radial-wrap {
+        width: 36px;
+        height: 36px;
       }
-      .pie-svg {
-        width: 38px;
-        height: 38px;
+      .card-radial-svg {
+        width: 36px;
+        height: 36px;
       }
-      .pie-seconds-text {
+      .card-radial-seconds {
         font-size: 10px;
       }
     }
@@ -1209,6 +1646,171 @@
         padding: 10px 4px;
       }
     }
+
+    /* ==========================================================================
+       MODAL DE AUTENTICACIÓN CON FONDO DIFUMINADO (Cédula, Contraseña, TOTP, WebAuthn)
+       ========================================================================== */
+    .auth-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 9999;
+    }
+    .auth-modal-overlay.open {
+      display: flex;
+    }
+    .auth-modal {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      color: var(--text-main);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+      padding: 22px;
+      position: relative;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+    .auth-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .auth-modal-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0;
+    }
+    .auth-modal-close {
+      background: var(--surface-subtle);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-full);
+      width: 32px;
+      height: 32px;
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+    }
+    .auth-mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .auth-mode-btn {
+      padding: 9px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .auth-mode-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .auth-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 12px;
+    }
+    .auth-field label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .auth-field input {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-size: 14px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .password-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .password-wrap input {
+      padding-right: 40px;
+    }
+    .password-toggle-btn {
+      position: absolute;
+      right: 8px;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+      padding: 4px;
+      color: var(--text-muted);
+    }
+    .password-toggle-btn:hover {
+      color: var(--text-main);
+    }
+    .auth-btn {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+    .auth-btn:hover {
+      background: var(--primary-hover);
+    }
+    .auth-btn-secondary {
+      background: var(--surface-subtle);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+      margin-top: 8px;
+    }
+    .auth-btn-secondary:hover {
+      background: var(--border-subtle);
+    }
+    .auth-feedback {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      display: none;
+    }
+    .auth-feedback.show { display: block; }
+    .auth-feedback.ok { background: var(--success-soft); color: var(--success); }
+    .auth-feedback.err { background: var(--danger-soft); color: var(--danger); }
+    .auth-qr-box {
+      text-align: center;
+      padding: 12px;
+      background: var(--surface-subtle);
+      border-radius: var(--radius-md);
+      margin-bottom: 12px;
+    }
+    .auth-qr-box img {
+      width: 168px;
+      height: 168px;
+      border-radius: 8px;
+      background: #fff;
+      padding: 6px;
+    }
   </style>
 </head>
 <body>
@@ -1220,8 +1822,24 @@
     <header class="topbar">
       <div class="topbar-header">
         <div class="brand-wrap">
-          <!-- Logo Oficial SVG de Venezuela -->
-          <img class="brand-logo-img" src="/assets/logo-venezuela.svg" alt="Bandera de Venezuela" width="40" height="40">
+          <!-- Emblema Criptográfico Vectorial Soberano (Escudo con Candado y Acento Tricolor) -->
+          <svg class="brand-logo-emblem" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Emblema de Seguridad Criptográfica Soberana">
+            <defs>
+              <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="var(--primary, #1a73e8)"/>
+                <stop offset="100%" stop-color="#0f172a"/>
+              </linearGradient>
+            </defs>
+            <path d="M24 4L7 11V22C7 32.5 14.2 42.2 24 45C33.8 42.2 41 32.5 41 22V11L24 4Z" fill="url(#shieldGrad)"/>
+            <path d="M24 5.5L8.5 12V22C8.5 31.6 15.1 40.5 24 43.2C32.9 40.5 39.5 31.6 39.5 22V12L24 5.5Z" stroke="rgba(255,255,255,0.25)" stroke-width="1.2" fill="none"/>
+            <rect x="17" y="20.5" width="14" height="11" rx="2.5" fill="#FFFFFF"/>
+            <path d="M19.5 20.5V16.5C19.5 14 21.5 12 24 12C26.5 12 28.5 14 28.5 16.5V20.5" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="24" cy="25" r="1.5" fill="#0f172a"/>
+            <path d="M24 26.5V28.5" stroke="#0f172a" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M13 36.5C16.3 39.2 20 41.2 24 42.4C28 41.2 31.7 39.2 35 36.5" stroke="#CF142B" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M14.5 34C17.4 36.4 20.6 38.1 24 39.1C27.4 38.1 30.6 36.4 33.5 34" stroke="#00247D" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M16 31.5C18.5 33.5 21.2 34.9 24 35.7C26.8 34.9 29.5 33.5 32 31.5" stroke="#FFCC00" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
           <div class="brand-titles">
             <span class="brand-title">Soberanía 2FA</span>
             <span class="brand-subtitle">Motor Criptográfico RFC 6238</span>
@@ -1238,33 +1856,41 @@
             <button class="palette-btn" style="background:#334155;" onclick="setTheme('grafito', this)" title="Grafito Moderno" aria-label="Tema Grafito"></button>
           </div>
           <button id="dark-toggle-btn" class="dark-mode-toggle" onclick="toggleDarkMode()" title="Cambiar a Modo Oscuro" aria-label="Alternar Modo Oscuro">
-            🌙
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
           </button>
         </div>
       </div>
-      <!-- CHIPS DE ESTADO DE SEGURIDAD (Sin solaparse en mobile) -->
+      <!-- CHIPS DE ESTADO DE SEGURIDAD (Con scroll horizontal limpio y anillo radial fijo a la derecha) -->
       <div class="header-chips-row">
-        <a href="/api-key" class="status-chip" style="text-decoration: none;" title="Ver Consola API Key y Endpoints">
-          🔑 API Key
-        </a>
-        <a href="/api-key#validador" class="status-chip" style="text-decoration: none; border-color: #00c853; color: #00c853;" title="Validador Mincyt (100 Pts)">
-          🛡️ Validador Mincyt (100 Pts)
-        </a>
-        <button id="chip-bio" class="status-chip warn" onclick="switchTab('seguridad')" title="Verificación biométrica">
-          🔒 Biometría
-        </button>
-        <button id="chip-nfc" class="status-chip" onclick="switchTab('seguridad')" title="Llaves físicas contactless">
-          📡 NFC (0)
-        </button>
-        <button id="chip-timer-text" class="status-chip" style="margin-left:auto; cursor:default;" title="Tiempo restante del paso">
-          ⏱️ <span id="header-seconds">30</span>s
-        </button>
+        <div class="header-chips-scroll">
+          <a target="_blank" href="/api-key" class="status-chip" style="text-decoration: none; border-color: #00c853; color: #00c853;" title="Validador">
+            🛡️ Api Key
+          </a>
+          <button id="chip-bio" class="status-chip warn" onclick="switchTab('seguridad')" title="Verificación biométrica">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            Biometría
+          </button>
+          <button id="chip-nfc" class="status-chip" onclick="switchTab('seguridad')" title="Llaves físicas contactless">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8.32a7.43 7.43 0 0 1 0 7.36"></path><path d="M9.46 6.21a11.76 11.76 0 0 1 0 11.58"></path><path d="M12.91 4.1a15.91 15.91 0 0 1 0 15.8"></path></svg>
+            NFC (0)
+          </button>
+          <button id="chip-auth-session" class="status-chip warn" onclick="openAuthModal()" title="Iniciar sesión o registrar cuenta con Cédula, Contraseña, TOTP y Huella">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            <span>Iniciar Sesión</span>
+          </button>
+        </div>
+        <!-- ANILLO RADIAL SVG DE CUENTA REGRESIVA CON CONTADOR CENTRADO (Siempre visible y anclado a la derecha) -->
+        <div id="radial-countdown-wrap" class="radial-countdown-wrap" title="Tiempo restante del ciclo TOTP (30s)">
+          <svg class="radial-countdown-svg" viewBox="0 0 40 40">
+            <circle class="radial-track" cx="20" cy="20" r="16" fill="none" stroke-width="2.5" />
+            <circle id="radial-progress-circle" class="radial-progress" cx="20" cy="20" r="16" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="100.53 100.53" stroke-dashoffset="0" />
+          </svg>
+          <span id="radial-seconds-text" class="radial-seconds-text"><span id="header-seconds">30</span><span class="radial-unit">s</span></span>
+        </div>
       </div>
 
-      <!-- BARRA DE TIEMPO HORIZONTAL QUE DESCUENTA EL PERIODO (30s) -->
-      <div class="time-progress-bar-container" title="Barra de expiración TOTP (30s)">
-        <div id="time-progress-bar" class="time-progress-bar-fill"></div>
-      </div>
+      <!-- LÍNEA DIVISORIA HAIRLINE SUTIL (1px) -->
+      <div class="header-hairline-divider"></div>
     </header>
 
     <!-- NAVEGACIÓN ENTRE PESTAÑAS -->
@@ -1292,10 +1918,21 @@
         <!-- Lista de Cuentas Activas -->
         <ul id="accounts-list" class="account-list"></ul>
 
-        <!-- Estado Vacío amigable con la Bandera en SVG y contenedor con pulso -->
+        <!-- Estado Vacío amigable con Emblema Soberano en SVG y contenedor con pulso -->
         <div id="empty-state" class="empty-state">
           <div class="empty-icon-wrapper">
-            <img class="empty-icon-flag" src="/assets/logo-venezuela.svg" alt="Bandera de Venezuela" width="56" height="56">
+            <!-- Emblema Criptográfico Central con Acento Tricolor -->
+            <svg class="empty-icon-emblem" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Emblema de Seguridad Criptográfica Soberana">
+              <path d="M24 4L7 11V22C7 32.5 14.2 42.2 24 45C33.8 42.2 41 32.5 41 22V11L24 4Z" fill="url(#shieldGrad)"/>
+              <path d="M24 5.5L8.5 12V22C8.5 31.6 15.1 40.5 24 43.2C32.9 40.5 39.5 31.6 39.5 22V12L24 5.5Z" stroke="rgba(255,255,255,0.25)" stroke-width="1.2" fill="none"/>
+              <rect x="17" y="20.5" width="14" height="11" rx="2.5" fill="#FFFFFF"/>
+              <path d="M19.5 20.5V16.5C19.5 14 21.5 12 24 12C26.5 12 28.5 14 28.5 16.5V20.5" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="24" cy="25" r="1.5" fill="#0f172a"/>
+              <path d="M24 26.5V28.5" stroke="#0f172a" stroke-width="1.5" stroke-linecap="round"/>
+              <path d="M13 36.5C16.3 39.2 20 41.2 24 42.4C28 41.2 31.7 39.2 35 36.5" stroke="#CF142B" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M14.5 34C17.4 36.4 20.6 38.1 24 39.1C27.4 38.1 30.6 36.4 33.5 34" stroke="#00247D" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M16 31.5C18.5 33.5 21.2 34.9 24 35.7C26.8 34.9 29.5 33.5 32 31.5" stroke="#FFCC00" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
           </div>
           <h2>Agrega tu primera clave segura</h2>
           <p>
@@ -1309,21 +1946,24 @@
       <section id="tab-seguridad" class="tab-panel">
         <div id="bio-security-section" class="section-card">
           <div class="section-title">
-            <span>🛡️ Protección Biométrica / Huella (WebAuthn)</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            <span>Protección Biométrica / Huella (WebAuthn)</span>
             <span id="bio-pill" class="status-chip warn">Pendiente</span>
           </div>
           <p class="section-desc">
             Exige verificación real de huella dactilar mediante WebAuthn antes de revelar los códigos TOTP.
           </p>
           <button class="btn btn-primary btn-block" onclick="verifyBiometrics()">
-            👆 Validar Huella Real (WebAuthn)
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"></path><path d="M14 13.12c0 2.38 0 6.38-1 8.88"></path><path d="M2 16h.01"></path><path d="M21.8 16c.2-2 .131-5.354 0-6"></path><path d="M9 6.8a6 6 0 0 1 9 5.2c0 .472-.043 1.93-.16 2.8"></path><path d="M4.5 13A8 8 0 0 1 18.2 8"></path><path d="M6 19.5a8.7 8.7 0 0 0 4.5 2.5"></path></svg>
+            Validar Huella Real (WebAuthn)
           </button>
           <div id="bio-alert" class="alert-box"></div>
         </div>
 
         <div class="section-card">
           <div class="section-title">
-            <span>📡 Llaves Físicas NFC (Hardware Key)</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8.32a7.43 7.43 0 0 1 0 7.36"></path><path d="M9.46 6.21a11.76 11.76 0 0 1 0 11.58"></path><path d="M12.91 4.1a15.91 15.91 0 0 1 0 15.8"></path></svg>
+            <span>Llaves Físicas NFC (Hardware Key)</span>
             <span id="nfc-count-pill" class="status-chip">0 vinculadas</span>
           </div>
           <p class="section-desc">
@@ -1334,8 +1974,14 @@
             <input id="nfc-name" class="text-input" type="text" value="YubiKey 5 NFC Soberana" placeholder="Ej: YubiKey 5 NFC">
           </div>
           <div style="display: flex; gap: 8px;">
-            <button class="btn btn-primary" style="flex:1;" onclick="registerNfcKey()">+ Vincular NFC</button>
-            <button class="btn btn-tonal" style="flex:1;" onclick="tapNfcKey()">📲 Simular Tap (NFC)</button>
+            <button class="btn btn-primary" style="flex:1;" onclick="registerNfcKey()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              Vincular NFC
+            </button>
+            <button class="btn btn-tonal" style="flex:1;" onclick="tapNfcKey()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+              Simular Tap (NFC)
+            </button>
           </div>
           <div id="nfc-list" style="margin-top: 12px;"></div>
           <div id="nfc-alert" class="alert-box"></div>
@@ -1344,34 +1990,56 @@
 
       <!-- ================= PESTAÑA 3: VERIFICAR 2FA / ANTI-REPLAY / RESPALDO ================= -->
       <section id="tab-verificar" class="tab-panel">
-        <div class="section-card">
+        <div class="subcard">
           <div class="section-title"><span>1. Confirmar Activación 2FA</span></div>
           <p class="section-desc">Confirma el primer código de 6 dígitos generado para activar el factor en el servidor.</p>
-          <div class="form-group">
-            <input id="activate-token" class="text-input input-token" type="text" maxlength="6" placeholder="000000" inputmode="numeric">
+          <div class="otp-wrapper" data-target="activate-token">
+            <div class="otp-box-group">
+              <input type="text" maxlength="1" inputmode="numeric" class="otp-digit" autocomplete="one-time-code" aria-label="Dígito 1">
+              <input type="text" maxlength="1" inputmode="numeric" class="otp-digit" aria-label="Dígito 2">
+              <input type="text" maxlength="1" inputmode="numeric" class="otp-digit" aria-label="Dígito 3">
+            </div>
+            <span class="otp-dash" aria-hidden="true">—</span>
+            <div class="otp-box-group">
+              <input type="text" maxlength="1" inputmode="numeric" class="otp-digit" aria-label="Dígito 4">
+              <input type="text" maxlength="1" inputmode="numeric" class="otp-digit" aria-label="Dígito 5">
+              <input type="text" maxlength="1" inputmode="numeric" class="otp-digit" aria-label="Dígito 6">
+            </div>
+            <input type="hidden" id="activate-token" value="">
           </div>
           <button class="btn btn-primary btn-block" onclick="confirmSetup()">Confirmar y Activar 2FA</button>
           <div id="activate-alert" class="alert-box"></div>
         </div>
 
-        <div class="section-card">
+        <div class="subcard">
           <div class="section-title"><span>2. Validación en Vivo & Anti-Replay</span></div>
           <p class="section-desc">Valida el token actual en ventana RFC 6238 (±30s). Si se reusa en el mismo paso, se rechaza.</p>
-          <div class="form-group">
-            <input id="verify-token" class="text-input input-token" type="text" maxlength="6" placeholder="000000" inputmode="numeric">
+          <div class="otp-wrapper" data-target="verify-token">
+            <div class="otp-box-group">
+              <input type="text" maxlength="1" inputmode="numeric" class="otp-digit" autocomplete="one-time-code" aria-label="Dígito 1">
+              <input type="text" maxlength="1" inputmode="numeric" class="otp-digit" aria-label="Dígito 2">
+              <input type="text" maxlength="1" inputmode="numeric" class="otp-digit" aria-label="Dígito 3">
+            </div>
+            <span class="otp-dash" aria-hidden="true">—</span>
+            <div class="otp-box-group">
+              <input type="text" maxlength="1" inputmode="numeric" class="otp-digit" aria-label="Dígito 4">
+              <input type="text" maxlength="1" inputmode="numeric" class="otp-digit" aria-label="Dígito 5">
+              <input type="text" maxlength="1" inputmode="numeric" class="otp-digit" aria-label="Dígito 6">
+            </div>
+            <input type="hidden" id="verify-token" value="">
           </div>
           <div style="display: flex; gap: 8px;">
             <button class="btn btn-primary" style="flex:1;" onclick="verifyLogin()">Verificar Token</button>
-            <button class="btn btn-outline" style="flex:1;" onclick="simulateReplay()">Simular Replay</button>
+            <button class="btn btn-tonal" style="flex:1;" onclick="simulateReplay()">Simular Replay</button>
           </div>
           <div id="verify-alert" class="alert-box"></div>
         </div>
 
-        <div class="section-card" style="border-bottom: none;">
+        <div class="subcard">
           <div class="section-title"><span>3. Códigos de Respaldo de Emergencia</span></div>
           <p class="section-desc">Canjea un código de un solo uso (formato <code>XXXX-XXXX</code>) en caso de extravío de dispositivo.</p>
-          <div class="form-group">
-            <input id="backup-code" class="text-input" type="text" placeholder="A1B2-C3D4" style="text-align:center; font-family: monospace;">
+          <div class="form-group" style="margin: 14px 0;">
+            <input id="backup-code" class="text-input" type="text" placeholder="A1B2-C3D4" style="text-align:center; font-family: ui-monospace, SFMono-Regular, monospace; font-size:16px; font-weight:600; letter-spacing:0.12em;">
           </div>
           <button class="btn btn-tonal btn-block" onclick="verifyBackup()">Canjear Código de Emergencia</button>
           <div id="backup-alert" class="alert-box"></div>
@@ -1388,9 +2056,9 @@
       </button>
     </div>
 
-    <!-- FOOTER INSTITUCIONAL REQUERIDO -->
+    <!-- FOOTER INSTITUCIONAL REQUERIDO (En cápsula unificada y elegante) -->
     <footer class="app-footer">
-      <div class="footer-logos-row">
+      <div class="footer-logos-capsule">
         <span class="footer-logo-link" title="Ministerio del Poder Popular para Ciencia y Tecnología">
           <img class="footer-logo-img" src="/assets/mincyt-logo.png" alt="Logo MINCYT" loading="lazy">
         </span>
@@ -1407,111 +2075,140 @@
       </div>
     </footer>
 
-    <!-- MODAL / HOJA INFERIOR PARA AGREGAR CLAVES -->
+    <!-- MODAL CENTRADO VERTICAL PARA AGREGAR CLAVES -->
     <div id="add-sheet" class="modal-backdrop" onclick="if(event.target===this) closeAddSheet()">
       <div class="modal-sheet">
-        <div class="sheet-handle"></div>
+        <!-- a) Encabezado con título y botón de cierre (X) -->
         <div class="sheet-header">
-          <h3 class="sheet-title">Vincular Clave 2FA</h3>
-          <button class="sheet-close" onclick="closeAddSheet()" aria-label="Cerrar">&times;</button>
+          <h3 class="sheet-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            Vincular Clave 2FA
+          </h3>
+          <button class="sheet-close" onclick="closeAddSheet()" aria-label="Cerrar modal">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
         </div>
 
-        <div style="display: flex; gap: 8px; margin-bottom: 14px;">
-          <button id="mode-btn-setup" class="btn btn-tonal btn-sm" style="flex:1;" onclick="setAddMode('setup')">Nuevo QR Soberano</button>
-          <button id="mode-btn-scan" class="btn btn-outline btn-sm" style="flex:1;" onclick="setAddMode('scan')">Escanear QR / OCR</button>
-          <button id="mode-btn-uri" class="btn btn-outline btn-sm" style="flex:1;" onclick="setAddMode('uri')">Importar URI / Clave</button>
-        </div>
-
-        <!-- Modo A: Generar QR en Servidor -->
-        <div id="add-mode-setup">
-          <div class="form-group">
-            <label for="setup-userId">Identificador / Correo del Usuario</label>
-            <input id="setup-userId" class="text-input" type="text" value="usuario@soberania.gob.ve">
+        <div class="modal-body">
+          <!-- b) Barra de pestañas internas en una sola fila -->
+          <div class="modal-tabs-row">
+            <button id="mode-btn-setup" class="modal-tab-btn active" onclick="setAddMode('setup')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+              Nuevo QR
+            </button>
+            <button id="mode-btn-scan" class="modal-tab-btn" onclick="setAddMode('scan')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+              Escanear / OCR
+            </button>
+            <button id="mode-btn-uri" class="modal-tab-btn" onclick="setAddMode('uri')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+              Importar URI
+            </button>
           </div>
-          <div class="form-group">
-            <label for="setup-issuer">Emisor Institucional (Issuer)</label>
-            <input id="setup-issuer" class="text-input" type="text" value="Soberania2FA">
-          </div>
-          <button class="btn btn-primary btn-block" onclick="startSetup()">Generar QR Criptográfico</button>
 
-          <div id="setup-output" style="display:none; margin-top: 14px;">
-            <div class="qr-container">
-              <img id="qr-image" src="" alt="Código QR Soberano 2FA">
-              <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 6px;">
-                Escanea con cualquier app compatible o úsalo directamente aquí
+          <!-- c) Formulario apilado verticalmente -->
+          <!-- Modo A: Generar QR en Servidor -->
+          <div id="add-mode-setup">
+            <div class="form-group">
+              <label for="setup-userId">Identificador / Correo del Usuario</label>
+              <input id="setup-userId" class="text-input" type="text" value="usuario@soberania.gob.ve">
+            </div>
+            <div class="form-group">
+              <label for="setup-issuer">Emisor Institucional (Issuer)</label>
+              <input id="setup-issuer" class="text-input" type="text" value="Soberania2FA">
+            </div>
+            <button class="btn btn-primary btn-block" onclick="startSetup()">Generar QR Criptográfico</button>
+
+            <div id="setup-output" style="display:none; margin-top: 14px;">
+              <div class="qr-container">
+                <img id="qr-image" src="" alt="Código QR Soberano 2FA">
+                <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 6px;">
+                  Escanea con cualquier app compatible o úsalo directamente aquí
+                </div>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+                <span style="font-size:12px; font-weight:600; color:var(--text-muted);">Clave Secreta Base32</span>
+                <button class="btn btn-outline btn-sm" onclick="copyText(lastManualKey, 'Clave secreta copiada')">Copiar</button>
+              </div>
+              <div id="manual-key-box" class="mono-pill"></div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+                <span style="font-size:12px; font-weight:600; color:var(--text-muted);">URI otpauth:// Oficial</span>
+                <button class="btn btn-outline btn-sm" onclick="toggleParsedUri()">Inspeccionar</button>
+              </div>
+              <div id="uri-box" class="mono-pill" style="font-size:11px;"></div>
+              <div id="uri-parsed-box" class="mono-pill" style="display:none; background:var(--primary-soft); border-color:transparent;"></div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;">
+                <span style="font-size:12px; font-weight:600; color:var(--text-muted);">8 Códigos de Respaldo Únicos</span>
+                <button class="btn btn-outline btn-sm" onclick="downloadBackupCodes()">Descargar TXT</button>
+              </div>
+              <div id="backup-grid" class="backup-grid"></div>
+            </div>
+          </div>
+
+          <!-- Modo C: Escanear imagen QR o captura con OCR -->
+          <div id="add-mode-scan" style="display:none;">
+            <div style="display:flex; gap:8px; margin-bottom:12px;">
+              <button id="btn-open-camera" class="btn btn-primary" style="flex:1;" onclick="startCameraScan()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                Escanear QR
+              </button>
+              <button class="btn btn-tonal" style="flex:1;" onclick="runOcrScan()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                Extraer por OCR
+              </button>
+            </div>
+
+            <div id="camera-container" style="display:none; position:relative; border-radius:14px; overflow:hidden; margin-bottom:12px; background:#000; border:2px solid var(--primary);">
+              <video id="scan-video" autoplay playsinline muted style="width:100%; max-height:260px; object-fit:cover; display:block;"></video>
+              <div style="position:absolute; inset:18%; border:2px dashed rgba(255,255,255,0.85); border-radius:12px; pointer-events:none; box-shadow:0 0 0 9999px rgba(0,0,0,0.28);"></div>
+              <div id="camera-status" style="position:absolute; bottom:8px; left:8px; right:8px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <span style="background:rgba(0,0,0,0.65); color:#fff; font-size:11.5px; padding:4px 10px; border-radius:999px;">Enfocando QR / OCR automáticamente...</span>
+                <button class="btn btn-outline btn-sm" style="background:rgba(255,255,255,0.92);" onclick="stopCameraScan()">Cerrar</button>
               </div>
             </div>
 
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
-              <span style="font-size:12px; font-weight:600; color:var(--text-muted);">Clave Secreta Base32</span>
-              <button class="btn btn-outline btn-sm" onclick="copyText(lastManualKey, 'Clave secreta copiada')">Copiar</button>
+            <input id="scan-file" type="file" accept="image/*" style="display:none;" onchange="onScanFileSelected()">
+            <button id="scan-file-btn" class="btn btn-outline btn-block" onclick="document.getElementById('scan-file').click()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+              Subir archivo (QR / OCR)
+            </button>
+            <div id="scan-alert" class="alert-box"></div>
+          </div>
+
+          <!-- Modo B: Pegar URI otpauth:// o Secreto Base32 -->
+          <div id="add-mode-uri" style="display:none;">
+            <div class="form-group">
+              <label for="import-uri">Pegar enlace otpauth://</label>
+              <input id="import-uri" class="text-input" type="text" placeholder="otpauth://totp/Soberania:usuario?secret=...">
             </div>
-            <div id="manual-key-box" class="mono-pill"></div>
-
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
-              <span style="font-size:12px; font-weight:600; color:var(--text-muted);">URI otpauth:// Oficial</span>
-              <button class="btn btn-outline btn-sm" onclick="toggleParsedUri()">Inspeccionar</button>
+            <button class="btn btn-tonal btn-sm btn-block" style="margin-bottom:12px;" onclick="parseAndFillUri()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              Parsear URI RFC 6238
+            </button>
+            
+            <div class="form-group">
+              <label for="manual-issuer">Emisor</label>
+              <input id="manual-issuer" class="text-input" type="text" placeholder="Ej: MPPEF">
             </div>
-            <div id="uri-box" class="mono-pill" style="font-size:11px;"></div>
-            <div id="uri-parsed-box" class="mono-pill" style="display:none; background:var(--primary-soft); border-color:transparent;"></div>
-
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;">
-              <span style="font-size:12px; font-weight:600; color:var(--text-muted);">8 Códigos de Respaldo Únicos</span>
-              <button class="btn btn-outline btn-sm" onclick="downloadBackupCodes()">Descargar TXT</button>
+            <div class="form-group">
+              <label for="manual-account">Cuenta / Correo</label>
+              <input id="manual-account" class="text-input" type="text" placeholder="Ej: funcionario@gob.ve">
             </div>
-            <div id="backup-grid" class="backup-grid"></div>
-          </div>
-        </div>
-
-        <!-- Modo C: Escanear imagen QR o captura con OCR -->
-        <div id="add-mode-scan" style="display:none;">
-          <div style="display:flex; gap:8px; margin-bottom:12px;">
-            <button id="btn-open-camera" class="btn btn-primary" style="flex:1;" onclick="startCameraScan()">📷 Escanear QR</button>
-            <button class="btn btn-tonal" style="flex:1;" onclick="runOcrScan()">📝 Extraer por OCR</button>
-          </div>
-
-          <div id="camera-container" style="display:none; position:relative; border-radius:14px; overflow:hidden; margin-bottom:12px; background:#000; border:2px solid var(--primary);">
-            <video id="scan-video" autoplay playsinline muted style="width:100%; max-height:260px; object-fit:cover; display:block;"></video>
-            <div style="position:absolute; inset:18%; border:2px dashed rgba(255,255,255,0.85); border-radius:12px; pointer-events:none; box-shadow:0 0 0 9999px rgba(0,0,0,0.28);"></div>
-            <div id="camera-status" style="position:absolute; bottom:8px; left:8px; right:8px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
-              <span style="background:rgba(0,0,0,0.65); color:#fff; font-size:11.5px; padding:4px 10px; border-radius:999px;">🎯 Enfocando QR / OCR automáticamente...</span>
-              <button class="btn btn-outline btn-sm" style="background:rgba(255,255,255,0.92);" onclick="stopCameraScan()">Cerrar</button>
+            <div class="form-group">
+              <label for="manual-secret">Clave secreta (Base32)</label>
+              <input id="manual-secret" class="text-input" type="text" placeholder="JBSWY3DPEHPK3PXP">
             </div>
+            <button class="btn btn-primary btn-block" onclick="addManualAccount()">Guardar en Autenticador</button>
           </div>
-
-          <input id="scan-file" type="file" accept="image/*" style="display:none;" onchange="onScanFileSelected()">
-          <button id="scan-file-btn" class="btn btn-outline btn-block" onclick="document.getElementById('scan-file').click()">
-            📁 Subir archivo (QR / OCR)
-          </button>
-          <div id="scan-alert" class="alert-box"></div>
-        </div>
-
-        <!-- Modo B: Pegar URI otpauth:// o Secreto Base32 -->
-        <div id="add-mode-uri" style="display:none;">
-          <div class="form-group">
-            <label for="import-uri">Pegar enlace otpauth://</label>
-            <input id="import-uri" class="text-input" type="text" placeholder="otpauth://totp/Soberania:usuario?secret=...">
-          </div>
-          <button class="btn btn-tonal btn-sm btn-block" style="margin-bottom:12px;" onclick="parseAndFillUri()">🔍 Parsear URI RFC 6238</button>
-          
-          <div class="form-group">
-            <label for="manual-issuer">Emisor</label>
-            <input id="manual-issuer" class="text-input" type="text" placeholder="Ej: MPPEF">
-          </div>
-          <div class="form-group">
-            <label for="manual-account">Cuenta / Correo</label>
-            <input id="manual-account" class="text-input" type="text" placeholder="Ej: funcionario@gob.ve">
-          </div>
-          <div class="form-group">
-            <label for="manual-secret">Clave secreta (Base32)</label>
-            <input id="manual-secret" class="text-input" type="text" placeholder="JBSWY3DPEHPK3PXP">
-          </div>
-          <button class="btn btn-primary btn-block" onclick="addManualAccount()">Guardar en Autenticador</button>
         </div>
       </div>
     </div>
 
-    <!-- MENSAJE TOAST -->
+    <!-- CONTENEDOR DE NOTIFICACIONES TOAST FLOTANTES -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
     <div id="toast" class="toast-msg">Copiado al portapapeles</div>
   </main>
 
@@ -1539,20 +2236,31 @@
       localStorage.setItem('soberania_theme', themeName);
       document.querySelectorAll('.palette-btn').forEach(b => b.classList.remove('active'));
       if (btnElement) btnElement.classList.add('active');
-      showToast(`Paleta cambiada: ${themeName.replace('-', ' ')}`);
     }
 
     function toggleDarkMode() {
       const isDark = document.documentElement.getAttribute('data-mode') === 'dark';
       const newMode = isDark ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-mode', newMode);
-      localStorage.setItem('soberania_mode', newMode);
-      const btn = document.getElementById('dark-toggle-btn');
-      if (btn) {
-        btn.textContent = newMode === 'dark' ? '☀️' : '🌙';
-        btn.title = newMode === 'dark' ? 'Cambiar a Modo Claro' : 'Cambiar a Modo Oscuro';
+      if (newMode === 'dark') {
+        document.documentElement.setAttribute('data-mode', 'dark');
+      } else {
+        document.documentElement.removeAttribute('data-mode');
       }
-      showToast(newMode === 'dark' ? 'Modo Oscuro activado' : 'Modo Claro activado');
+      localStorage.setItem('soberania_mode', newMode);
+      updateDarkModeButton(newMode);
+      showToast(newMode === 'dark' ? 'Modo Oscuro activado' : 'Modo Claro activado', 'info');
+    }
+
+    function updateDarkModeButton(mode) {
+      const btn = document.getElementById('dark-toggle-btn');
+      if (!btn) return;
+      if (mode === 'dark') {
+        btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>`;
+        btn.title = 'Cambiar a Modo Claro';
+      } else {
+        btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
+        btn.title = 'Cambiar a Modo Oscuro';
+      }
     }
 
     // Cargar preferencias guardadas si existen (Modo Claro por defecto)
@@ -1568,11 +2276,10 @@
     const savedMode = localStorage.getItem('soberania_mode');
     if (savedMode === 'dark') {
       document.documentElement.setAttribute('data-mode', 'dark');
-      const btn = document.getElementById('dark-toggle-btn');
-      if (btn) {
-        btn.textContent = '☀️';
-        btn.title = 'Cambiar a Modo Claro';
-      }
+      updateDarkModeButton('dark');
+    } else {
+      document.documentElement.removeAttribute('data-mode');
+      updateDarkModeButton('light');
     }
     function applyEnvironmentUi() {
       const chipBio = document.getElementById('chip-bio');
@@ -1656,7 +2363,101 @@
       };
     }
 
-    // ===================== TEMPORIZADORES EN VIVO (Barra y Torta de Tiempo) =====================
+    // ===================== TEMPORIZADORES EN VIVO (Anillos Radiales y Cuentas) =====================
+    function updateContinuousCountdown() {
+      const now = Date.now() / 1000;
+      const period = 30;
+      const remainingSeconds = period - (now % period);
+      const remainingInt = Math.ceil(remainingSeconds);
+
+      // 1. Progreso continuo del anillo radial SVG en el encabezado
+      const headerCircle = document.getElementById('radial-progress-circle');
+      const headerWrap = document.getElementById('radial-countdown-wrap');
+      const headerText = document.getElementById('radial-seconds-text');
+
+      if (headerCircle) {
+        const radius = 16;
+        const circumference = 2 * Math.PI * radius; // 100.53096...
+        const progressFraction = remainingSeconds / period;
+        // Vaciado continuo en sentido horario desde las 12 en punto usando offset negativo
+        const offset = circumference * (1 - progressFraction);
+        headerCircle.style.strokeDashoffset = (-offset).toFixed(2);
+
+        // Semáforo de urgencia de 3 etapas
+        if (remainingSeconds > 10) {
+          // De 30s a 11s: usa el color de acento seleccionado por el usuario
+          headerCircle.style.stroke = 'var(--primary)';
+          headerCircle.style.filter = 'drop-shadow(0 0 5px var(--primary-glow))';
+          if (headerWrap) headerWrap.classList.remove('urgent');
+          if (headerText) headerText.style.color = 'var(--text-main)';
+        } else if (remainingSeconds > 5) {
+          // De 10s a 6s: transiciona suavemente a ámbar (#F59E0B)
+          headerCircle.style.stroke = '#f59e0b';
+          headerCircle.style.filter = 'drop-shadow(0 0 6px rgba(245, 158, 11, 0.65))';
+          if (headerWrap) headerWrap.classList.remove('urgent');
+          if (headerText) headerText.style.color = '#d97706';
+        } else {
+          // De 5s a 0s: transiciona a rojo intenso (#EF4444) con pulso sutil de alerta
+          headerCircle.style.stroke = '#ef4444';
+          headerCircle.style.filter = 'drop-shadow(0 0 8px rgba(239, 68, 68, 0.85))';
+          if (headerWrap) headerWrap.classList.add('urgent');
+          if (headerText) headerText.style.color = '#ef4444';
+        }
+      }
+
+      // Contador de segundos numérico en cabecera
+      const secondsEl = document.getElementById('header-seconds');
+      if (secondsEl && secondsEl.textContent !== String(remainingInt)) {
+        secondsEl.textContent = remainingInt;
+      }
+
+      // 2. Progreso continuo sincronizado en cada tarjeta de código TOTP
+      const cardWraps = document.querySelectorAll('.card-radial-wrap');
+      cardWraps.forEach(wrap => {
+        const p = parseFloat(wrap.dataset.period) || 30;
+        const rSec = p - (now % p);
+        const rInt = Math.ceil(rSec);
+        const frac = rSec / p;
+        const circ = wrap.querySelector('.card-radial-progress');
+        const secText = wrap.querySelector('.card-radial-seconds');
+
+        if (circ) {
+          const r = parseFloat(circ.getAttribute('r')) || 16;
+          const c = 2 * Math.PI * r;
+          const off = c * (1 - frac);
+          circ.style.strokeDasharray = `${c.toFixed(2)} ${c.toFixed(2)}`;
+          circ.style.strokeDashoffset = (-off).toFixed(2);
+
+          if (rSec > 10) {
+            circ.style.stroke = 'var(--primary)';
+            circ.style.filter = 'drop-shadow(0 0 4px var(--primary-glow))';
+            wrap.classList.remove('urgent');
+            if (secText) secText.style.color = 'var(--text-main)';
+          } else if (rSec > 5) {
+            circ.style.stroke = '#f59e0b';
+            circ.style.filter = 'drop-shadow(0 0 5px rgba(245, 158, 11, 0.65))';
+            wrap.classList.remove('urgent');
+            if (secText) secText.style.color = '#d97706';
+          } else {
+            circ.style.stroke = '#ef4444';
+            circ.style.filter = 'drop-shadow(0 0 6px rgba(239, 68, 68, 0.85))';
+            wrap.classList.add('urgent');
+            if (secText) secText.style.color = '#ef4444';
+          }
+        }
+
+        if (secText && secText.dataset.val !== String(rInt)) {
+          secText.dataset.val = String(rInt);
+          secText.innerHTML = `${rInt}<span class="card-radial-unit">s</span>`;
+        }
+      });
+
+      requestAnimationFrame(updateContinuousCountdown);
+    }
+
+    let pendingDeleteIndex = null;
+    let lastRenderedState = { count: -1, pending: -1, bio: false };
+
     async function updateTimersAndAccounts() {
       const now = Date.now() / 1000;
       const period = 30;
@@ -1664,82 +2465,193 @@
       const remainingInt = Math.ceil(remainingSeconds);
       const isExpiring = remainingSeconds <= 5;
 
-      // 1. Actualizar barra horizontal de tiempo
-      const progressBar = document.getElementById('time-progress-bar');
-      const percent = (remainingSeconds / period) * 100;
-      progressBar.style.width = `${percent}%`;
-      progressBar.classList.toggle('expiring', isExpiring);
-
-      // Actualizar texto en chip de cabecera
-      document.getElementById('header-seconds').textContent = remainingInt;
-
-      // 2. Renderizar lista de cuentas con la Torta circular (Pie chart descuento de tiempo)
       const list = document.getElementById('accounts-list');
       const empty = document.getElementById('empty-state');
 
       if (accounts.length === 0) {
         list.innerHTML = '';
         empty.style.display = 'block';
+        lastRenderedState = { count: 0, pending: null, bio: biometricUnlocked };
+        updateFabVisibility();
         return;
       }
       empty.style.display = 'none';
 
-      // Parámetros de la torta circular SVG: radio 16, circunferencia = 2 * PI * 16 ≈ 100.53
-      const radius = 16;
-      const circumference = 2 * Math.PI * radius;
-      const pieOffset = circumference * (1 - (remainingSeconds / period));
+      // Actualización estable en el lugar para preservar clics y animaciones
+      const existingCards = list.querySelectorAll('.account-card');
+      if (
+        existingCards.length === accounts.length &&
+        lastRenderedState.count === accounts.length &&
+        lastRenderedState.pending === pendingDeleteIndex &&
+        lastRenderedState.bio === biometricUnlocked
+      ) {
+        for (let i = 0; i < accounts.length; i++) {
+          const acc = accounts[i];
+          const card = existingCards[i];
+          if (!card) continue;
+          const accPeriod = acc.period || 30;
+          const accRemaining = accPeriod - (now % accPeriod);
+          const accExp = accRemaining <= 5;
+          const digitsEl = card.querySelector('.totp-digits');
+          if (digitsEl && biometricUnlocked) {
+            const code = formatTotpCode(await computeTotp(acc.secret, accPeriod, acc.digits || 6, acc.algorithm || 'SHA1'));
+            if (digitsEl.textContent.trim() !== code) {
+              digitsEl.textContent = code;
+            }
+            digitsEl.classList.toggle('expiring', accExp);
+          }
+        }
+        updateFabVisibility();
+        return;
+      }
 
-      const itemsHtml = await Promise.all(accounts.map(async (acc) => {
+      lastRenderedState = { count: accounts.length, pending: pendingDeleteIndex, bio: biometricUnlocked };
+
+      const itemsHtml = await Promise.all(accounts.map(async (acc, idx) => {
         const accPeriod = acc.period || 30;
         const accRemaining = accPeriod - (now % accPeriod);
         const accExpiring = accRemaining <= 5;
+        const radius = 16;
+        const circumference = 2 * Math.PI * radius;
         const accOffset = circumference * (1 - (accRemaining / accPeriod));
         const accSeconds = Math.ceil(accRemaining);
+        const isPendingDelete = pendingDeleteIndex === idx;
 
         const code = biometricUnlocked
           ? formatTotpCode(await computeTotp(acc.secret, accPeriod, acc.digits || 6, acc.algorithm || 'SHA1'))
           : '••• •••';
 
         return `
-          <li class="account-card" onclick="copyAccountCode('${acc.secret}', ${accPeriod}, ${acc.digits || 6}, '${acc.algorithm || 'SHA1'}')">
+          <li class="account-card" onclick="copyCleanAccountCode(event, '${acc.secret}', ${accPeriod}, ${acc.digits || 6}, '${acc.algorithm || 'SHA1'}')">
             <div class="account-main-info">
               <div class="account-header-line">
-                <span class="account-issuer">${acc.issuer}</span>
-                <span class="account-username">(${acc.account})</span>
+                <span class="account-issuer">${escapeHtml(acc.issuer)}</span>
+                <span class="account-username">(${escapeHtml(acc.account)})</span>
               </div>
-              <div class="totp-digits ${!biometricUnlocked ? 'locked' : accExpiring ? 'expiring' : ''}">
-                ${code}
+              <div class="account-code-row">
+                <div class="totp-digits ${!biometricUnlocked ? 'locked' : accExpiring ? 'expiring' : ''}" title="Clic para copiar código limpio">
+                  ${code}
+                </div>
+                ${isPendingDelete ? `
+                  <div class="account-actions-group delete-confirm-mode" onclick="event.stopPropagation();">
+                    <span class="delete-confirm-text">¿Eliminar?</span>
+                    <button type="button" class="btn-inline-cancel" onclick="cancelDeleteAccount(event)" title="Cancelar">
+                      Cancelar
+                    </button>
+                    <button type="button" class="btn-inline-delete" onclick="confirmDeleteAccount(event, ${idx})" title="Confirmar eliminación">
+                      Eliminar
+                    </button>
+                  </div>
+                ` : `
+                  <div class="account-actions-group" onclick="event.stopPropagation();">
+                    <button type="button" class="btn-card-action btn-copy" onclick="copyCleanAccountCode(event, '${acc.secret}', ${accPeriod}, ${acc.digits || 6}, '${acc.algorithm || 'SHA1'}', this)" title="Copiar código limpio" aria-label="Copiar código">
+                      <svg class="action-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                    </button>
+                    <button type="button" class="btn-card-action btn-delete" onclick="promptDeleteAccount(event, ${idx})" title="Eliminar cuenta 2FA" aria-label="Eliminar cuenta">
+                      <svg class="action-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                    </button>
+                  </div>
+                `}
               </div>
             </div>
 
-            <!-- TORTA QUE DESCUENTA TIEMPO (Pie Chart Countdown) -->
-            <div class="timer-pie-wrap" title="Expira en ${accSeconds} segundos">
-              <svg class="pie-svg" viewBox="0 0 44 44">
-                <circle class="pie-bg" cx="22" cy="22" r="${radius}"></circle>
-                <circle class="pie-slice ${accExpiring ? 'expiring' : ''}" cx="22" cy="22" r="${radius}"
-                  stroke-dasharray="${circumference.toFixed(2)}"
-                  stroke-dashoffset="${accOffset.toFixed(2)}"></circle>
+            <!-- ANILLO RADIAL SVG DE CUENTA REGRESIVA EN TARJETA -->
+            <div class="card-radial-wrap" data-period="${accPeriod}" title="Expira en ${accSeconds} segundos">
+              <svg class="card-radial-svg" viewBox="0 0 40 40">
+                <circle class="card-radial-track" cx="20" cy="20" r="16" fill="none" stroke-width="2.5" />
+                <circle class="card-radial-progress" cx="20" cy="20" r="16" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="${circumference.toFixed(2)} ${circumference.toFixed(2)}" stroke-dashoffset="${(-accOffset).toFixed(2)}" />
               </svg>
-              <span class="pie-seconds-text ${accExpiring ? 'expiring' : ''}">${accSeconds}</span>
+              <span class="card-radial-seconds" data-val="${accSeconds}">${accSeconds}<span class="card-radial-unit">s</span></span>
             </div>
           </li>
         `;
       }));
 
       list.innerHTML = itemsHtml.join('');
+      updateFabVisibility();
     }
 
-    // Bucle sincronizado a 1 segundo
+    // Bucle sincronizado a 1 segundo para recalcular dígitos TOTP
     setInterval(updateTimersAndAccounts, 1000);
 
     // ===================== COPIADO Y NOTIFICACIONES =====================
-    async function copyAccountCode(secret, period, digits, algorithm) {
-      if (!biometricUnlocked) {
-        showToast('Desbloquea la biometría primero');
+    async function copyCleanAccountCode(event, secret, period, digits, algorithm, btnEl) {
+      if (event) {
+        if (event.target.closest('.delete-confirm-mode') || event.target.closest('.btn-delete')) {
+          event.stopPropagation();
+          return;
+        }
+      }
+      if (pendingDeleteIndex !== null) {
+        pendingDeleteIndex = null;
+        updateTimersAndAccounts();
         return;
       }
-      const code = await computeTotp(secret, period, digits, algorithm);
-      copyText(code, `Código ${formatTotpCode(code)} copiado`);
+      if (!biometricUnlocked) {
+        showToast('Desbloquea la biometría primero', 'warning');
+        return;
+      }
+      try {
+        const rawCode = await computeTotp(secret, period, digits, algorithm);
+        const cleanCode = String(rawCode || '').replace(/\s+/g, '');
+        if (navigator.clipboard) {
+          await navigator.clipboard.writeText(cleanCode);
+        }
+        showToast(`Código ${cleanCode} copiado al portapapeles`, 'success');
+
+        const card = event && event.target && event.target.closest('.account-card');
+        const targetBtn = btnEl || (card && card.querySelector('.btn-copy'));
+        if (targetBtn) {
+          targetBtn.classList.add('copied');
+          targetBtn.innerHTML = `<svg class="action-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+          setTimeout(() => {
+            targetBtn.classList.remove('copied');
+            targetBtn.innerHTML = `<svg class="action-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>`;
+          }, 1800);
+        }
+      } catch (err) {
+        showToast('No se pudo copiar el código', 'danger');
+      }
+    }
+
+    function promptDeleteAccount(event, index) {
+      if (event) event.stopPropagation();
+      pendingDeleteIndex = index;
+      updateTimersAndAccounts();
+    }
+
+    function cancelDeleteAccount(event) {
+      if (event) event.stopPropagation();
+      pendingDeleteIndex = null;
+      updateTimersAndAccounts();
+    }
+
+    function confirmDeleteAccount(event, index) {
+      if (event) event.stopPropagation();
+      if (index >= 0 && index < accounts.length) {
+        const removed = accounts.splice(index, 1)[0];
+        pendingDeleteIndex = null;
+        updateTimersAndAccounts();
+        showToast(`Cuenta "${removed.issuer || removed.account}" eliminada`, 'info');
+      }
+    }
+
+    function removeAccount(event, index) {
+      promptDeleteAccount(event, index);
+    }
+
+    function copyAccountCode(secret, period, digits, algorithm) {
+      return copyCleanAccountCode(null, secret, period, digits, algorithm);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      })[s]);
     }
 
     function copyText(text, msg) {
@@ -1747,26 +2659,79 @@
       if (navigator.clipboard) {
         navigator.clipboard.writeText(text);
       }
-      showToast(msg || 'Copiado al portapapeles');
+      showToast(msg || 'Copiado al portapapeles', 'info');
     }
 
-    function showToast(msg) {
-      const t = document.getElementById('toast');
-      t.textContent = msg;
-      t.classList.add('show');
-      setTimeout(() => t.classList.remove('show'), 2200);
+    function showToast(msg, type = 'info', duration = 3800) {
+      let container = document.getElementById('toast-container');
+      if (!container) {
+        container = document.createElement('div');
+        container.id = 'toast-container';
+        container.className = 'toast-container';
+        document.body.appendChild(container);
+      }
+
+      // Limpiar prefijos de emojis si existieran
+      const cleanMsg = String(msg || '').replace(/^[❌✅⚠️🔒📲🛡️⏱️🔑 ]+/, '');
+
+      const icons = {
+        success: `<svg class="toast-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>`,
+        danger: `<svg class="toast-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>`,
+        warning: `<svg class="toast-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>`,
+        info: `<svg class="toast-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>`
+      };
+
+      const item = document.createElement('div');
+      item.className = `toast-item toast-${type}`;
+      item.innerHTML = `
+        <span style="display:flex; align-items:center; flex-shrink:0;">${icons[type] || icons.info}</span>
+        <span class="toast-text" style="flex:1; line-height:1.4;">${escapeHtml(cleanMsg)}</span>
+        <button class="toast-close-btn" aria-label="Cerrar notificación">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      `;
+
+      container.appendChild(item);
+
+      const timer = setTimeout(() => {
+        item.style.opacity = '0';
+        item.style.transform = 'translateY(-8px)';
+        item.style.transition = 'all 0.25s ease';
+        setTimeout(() => item.remove(), 250);
+      }, duration);
+
+      item.querySelector('.toast-close-btn').addEventListener('click', () => {
+        clearTimeout(timer);
+        item.remove();
+      });
     }
 
     function showAlert(id, type, msg) {
+      showToast(msg, type);
       const el = document.getElementById(id);
-      el.className = `alert-box show alert-${type}`;
-      el.textContent = msg;
+      if (el) {
+        el.className = `alert-box show alert-${type}`;
+        el.textContent = String(msg || '').replace(/^[❌✅⚠️🔒📲🛡️⏱️🔑 ]+/, '');
+      }
     }
 
-    // ===================== GESTIÓN DE PESTAÑAS Y MODAL =====================
+    // ===================== GESTIÓN DE PESTAÑAS Y FAB CONTEXTUAL =====================
+    function updateFabVisibility(activeTab) {
+      if (!activeTab) {
+        const activeBtn = document.querySelector('.tab-btn.active');
+        activeTab = activeBtn ? activeBtn.dataset.tab : 'codigos';
+      }
+      const fab = document.querySelector('.fab-button');
+      if (!fab) return;
+      const isTotpTab = activeTab === 'codigos';
+      const hasAccounts = accounts && accounts.length > 0;
+      fab.style.display = (isTotpTab && hasAccounts) ? 'flex' : 'none';
+    }
+
     function switchTab(name) {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${name}`));
+      updateFabVisibility(name);
     }
 
     function openAddSheet() {
@@ -1787,9 +2752,12 @@
       document.getElementById('add-mode-setup').style.display = mode === 'setup' ? 'block' : 'none';
       document.getElementById('add-mode-scan').style.display = mode === 'scan' ? 'block' : 'none';
       document.getElementById('add-mode-uri').style.display = mode === 'uri' ? 'block' : 'none';
-      document.getElementById('mode-btn-setup').className = mode === 'setup' ? 'btn btn-tonal btn-sm' : 'btn btn-outline btn-sm';
-      document.getElementById('mode-btn-scan').className = mode === 'scan' ? 'btn btn-tonal btn-sm' : 'btn btn-outline btn-sm';
-      document.getElementById('mode-btn-uri').className = mode === 'uri' ? 'btn btn-tonal btn-sm' : 'btn btn-outline btn-sm';
+      const btnSetup = document.getElementById('mode-btn-setup');
+      const btnScan = document.getElementById('mode-btn-scan');
+      const btnUri = document.getElementById('mode-btn-uri');
+      if (btnSetup) btnSetup.classList.toggle('active', mode === 'setup');
+      if (btnScan) btnScan.classList.toggle('active', mode === 'scan');
+      if (btnUri) btnUri.classList.toggle('active', mode === 'uri');
     }
 
     function stopCameraScan() {
@@ -1810,7 +2778,7 @@
 
     async function startCameraScan() {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        return showAlert('scan-alert', 'danger', '❌ Tu navegador no soporta acceso a cámara. Usa "Subir archivo (QR / OCR)".');
+        return showAlert('scan-alert', 'danger', 'Tu navegador no soporta acceso a cámara. Usa "Subir archivo (QR / OCR)".');
       }
 
       try {
@@ -1819,7 +2787,7 @@
           const devices = await navigator.mediaDevices.enumerateDevices();
           const hasCamera = devices.some(d => d.kind === 'videoinput');
           if (!hasCamera) {
-            return showAlert('scan-alert', 'warning', '⚠️ No se detectó cámara en este equipo. Usa "Subir archivo (QR / OCR)".');
+            return showAlert('scan-alert', 'warning', 'No se detectó cámara en este equipo. Usa "Subir archivo (QR / OCR)".');
           }
         }
 
@@ -1833,7 +2801,7 @@
         video.srcObject = cameraStream;
         await video.play();
         document.getElementById('camera-container').style.display = 'block';
-        showAlert('scan-alert', 'warning', '🎯 Cámara activa: enfocando código QR o clave OCR automáticamente...');
+        showAlert('scan-alert', 'warning', 'Cámara activa: enfocando código QR o clave OCR automáticamente...');
 
         let tick = 0;
         const canvas = document.createElement('canvas');
@@ -1920,7 +2888,7 @@
         }, 650);
       } catch (err) {
         stopCameraScan();
-        showAlert('scan-alert', 'danger', `❌ No se pudo acceder a la cámara: ${err.message}`);
+        showAlert('scan-alert', 'danger', `No se pudo acceder a la cámara: ${err.message}`);
       }
     }
 
@@ -1929,12 +2897,15 @@
       const btn = document.getElementById('scan-file-btn');
       const file = fileInput.files && fileInput.files[0];
       if (btn) {
-        btn.textContent = file ? `📁 Archivo: ${file.name}` : '📁 Subir archivo (QR / OCR)';
+        btn.innerHTML = `
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+          <span>${file ? 'Archivo: ' + escapeHtml(file.name) : 'Subir archivo (QR / OCR)'}</span>
+        `;
       }
       if (!file) return;
 
       try {
-        showAlert('scan-alert', 'warning', '⏳ Leyendo archivo: analizando código QR y texto OCR automáticamente...');
+        showAlert('scan-alert', 'warning', 'Leyendo archivo: analizando código QR y texto OCR automáticamente...');
         const imageDataUrl = await fileToPngDataUrl(file);
 
         // 1. Intentar leer QR automáticamente
@@ -1973,12 +2944,12 @@
             showToast('Secreto Base32 extraído por OCR');
             return;
           }
-          showAlert('scan-alert', 'success', `✅ OCR completado. Códigos de respaldo detectados: ${ocrData.backupCodes.length}`);
+          showAlert('scan-alert', 'success', `OCR completado. Códigos de respaldo detectados: ${ocrData.backupCodes.length}`);
         } else {
-          showAlert('scan-alert', 'danger', '❌ No se detectó código QR ni claves 2FA por OCR en la imagen.');
+          showAlert('scan-alert', 'danger', 'No se detectó código QR ni claves 2FA por OCR en la imagen.');
         }
       } catch (err) {
-        showAlert('scan-alert', 'danger', `❌ Error procesando imagen: ${err.message}`);
+        showAlert('scan-alert', 'danger', `Error procesando imagen: ${err.message}`);
       }
     }
 
@@ -2025,7 +2996,7 @@
           closeAddSheet();
           showToast(`QR leído: ${data.parsedUri.issuer}`);
         } else {
-          showAlert('scan-alert', 'danger', `❌ No se detectó un QR otpauth:// válido (${data.reason || 'QR_NOT_FOUND'}).`);
+          showAlert('scan-alert', 'danger', `No se detectó un QR otpauth:// válido (${data.reason || 'QR_NOT_FOUND'}).`);
         }
       } catch (err) {
         showAlert('scan-alert', 'danger', err.message);
@@ -2034,7 +3005,7 @@
 
     async function runOcrScan() {
       try {
-        showAlert('scan-alert', 'warning', '⏳ Ejecutando OCR sobre la imagen...');
+        showAlert('scan-alert', 'warning', 'Ejecutando OCR sobre la imagen...');
         const imageDataUrl = await readSelectedImageAsDataUrl();
         const res = await fetch('/auth/2fa/scan-ocr', {
           method: 'POST',
@@ -2050,9 +3021,9 @@
             setAddMode('uri');
             document.getElementById('manual-secret').value = data.base32Secrets[0];
           }
-          showAlert('scan-alert', 'success', `✅ OCR completado. Secretos: ${data.base32Secrets.length}, URIs: ${data.otpUris.length}, Respaldo: ${data.backupCodes.length}`);
+          showAlert('scan-alert', 'success', `OCR completado. Secretos: ${data.base32Secrets.length}, URIs: ${data.otpUris.length}, Respaldo: ${data.backupCodes.length}`);
         } else {
-          showAlert('scan-alert', 'danger', '❌ El OCR no encontró claves Base32 ni URIs 2FA en la imagen.');
+          showAlert('scan-alert', 'danger', 'El OCR no encontró claves Base32 ni URIs 2FA en la imagen.');
         }
       } catch (err) {
         showAlert('scan-alert', 'danger', err.message);
@@ -2179,28 +3150,31 @@
         const chip = document.getElementById('chip-bio');
         if (chip) {
           chip.className = 'status-chip ok';
-          chip.textContent = '🛡️ Biometría OK';
+          chip.innerHTML = `
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            Biometría OK
+          `;
         }
         const pill = document.getElementById('bio-pill');
         if (pill) {
           pill.className = 'status-chip ok';
           pill.textContent = 'Verificada';
         }
-        showAlert('bio-alert', 'success', '✅ Biometría validada. Códigos TOTP revelados.');
+        showAlert('bio-alert', 'success', 'Biometría validada. Códigos TOTP revelados.');
         updateTimersAndAccounts();
         showToast('Biometría verificada');
         return;
       }
 
       if (!window.PublicKeyCredential) {
-        showAlert('bio-alert', 'danger', '❌ Este navegador móvil no soporta WebAuthn para huella.');
+        showAlert('bio-alert', 'danger', 'Este navegador móvil no soporta WebAuthn para huella.');
         return showToast('WebAuthn no disponible');
       }
 
       try {
         const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
         if (!available) {
-          showAlert('bio-alert', 'danger', '❌ No se detectó sensor biométrico de plataforma en el dispositivo.');
+          showAlert('bio-alert', 'danger', 'No se detectó sensor biométrico de plataforma en el dispositivo.');
           return showToast('Sin sensor biométrico');
         }
 
@@ -2286,7 +3260,10 @@
         const chip = document.getElementById('chip-bio');
         if (chip) {
           chip.className = 'status-chip ok';
-          chip.textContent = '🛡️ Huella OK';
+          chip.innerHTML = `
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            Huella OK
+          `;
         }
 
         const pill = document.getElementById('bio-pill');
@@ -2295,35 +3272,68 @@
           pill.textContent = 'Verificada';
         }
 
-        showAlert('bio-alert', 'success', '✅ Huella validada por el servidor. Códigos TOTP desbloqueados.');
+        showAlert('bio-alert', 'success', 'Huella validada por el servidor. Códigos TOTP desbloqueados.');
         updateTimersAndAccounts();
         showToast('Huella verificada');
       } catch (err) {
         biometricUnlocked = false;
-        showAlert('bio-alert', 'danger', `❌ No desbloqueado: ${err.message}`);
+        showAlert('bio-alert', 'danger', `No desbloqueado: ${err.message}`);
         showToast('Validación de huella fallida o cancelada');
         updateTimersAndAccounts();
       }
     }
 
-    // ===================== LLAVES FÍSICAS CONTACTLESS NFC (Web NFC) =====================
+    // ===================== LLAVES FÍSICAS CONTACTLESS NFC REALES (Web NFC) =====================
+    function removeNfcKey(index) {
+      if (index >= 0 && index < nfcKeys.length) {
+        const removed = nfcKeys.splice(index, 1)[0];
+        renderNfcKeys();
+        showToast(`Llave "${removed.name}" eliminada`);
+      }
+    }
     function renderNfcKeys() {
       const container = document.getElementById('nfc-list');
       const chip = document.getElementById('chip-nfc');
       const pill = document.getElementById('nfc-count-pill');
-      chip.textContent = `📡 NFC (${nfcKeys.length})`;
-      pill.textContent = `${nfcKeys.length} vinculadas`;
-      if (nfcKeys.length > 0) {
-        chip.classList.add('ok');
-        pill.classList.add('ok');
+      if (chip) {
+        chip.innerHTML = `
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 8.32a7.43 7.43 0 0 1 0 7.36"></path>
+            <path d="M9.46 6.21a11.76 11.76 0 0 1 0 11.58"></path>
+            <path d="M12.91 4.1a15.91 15.91 0 0 1 0 15.8"></path>
+          </svg>
+          NFC (${nfcKeys.length})
+        `;
+        if (nfcKeys.length > 0) chip.classList.add('ok');
+        else chip.classList.remove('ok');
       }
-      container.innerHTML = nfcKeys.map(k => `
-        <div class="nfc-card">
-          <div>
-            <div style="font-size:13px; font-weight:600; color:var(--text-main);">${k.name}</div>
-            <div style="font-size:11px; color:var(--text-muted);">UID: ${k.uid} • Contador: ${k.counter}</div>
+      if (pill) {
+        pill.textContent = `${nfcKeys.length} vinculadas`;
+        if (nfcKeys.length > 0) pill.classList.add('ok');
+        else pill.classList.remove('ok');
+      }
+      if (!container) return;
+      if (nfcKeys.length === 0) {
+        container.innerHTML = `<div style="text-align:center; padding:14px; font-size:12px; color:var(--text-muted);">No hay llaves físicas vinculadas todavía.</div>`;
+        return;
+      }
+      container.innerHTML = nfcKeys.map((k, i) => `
+        <div class="nfc-card" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div style="flex:1; min-width:0;">
+            <div style="font-size:13px; font-weight:600; color:var(--text-main);">${escapeHtml(k.name)}</div>
+            <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; font-size:11px; color:var(--text-muted); word-break:break-all; margin-top:2px;">
+              UID: <span style="color:var(--text-main); font-weight:600;">${escapeHtml(k.uid)}</span> • Contador: ${k.counter}
+            </div>
           </div>
-          <span class="status-chip ok">Vinculada</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span class="status-chip ok" style="margin:0;">Vinculada</span>
+            <button onclick="removeNfcKey(${i})" title="Desvincular llave" class="btn-secondary" style="padding:6px 8px; font-size:12px; min-height:auto; color:var(--text-muted); border-radius:8px;" onmouseover="this.style.color='#ef4444'" onmouseout="this.style.color='var(--text-muted)'">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              </svg>
+            </button>
+          </div>
         </div>
       `).join('');
     }
@@ -2337,13 +3347,13 @@
           const uid = `04:${hex()}:${hex()}:${hex()}:${hex()}:${hex()}`;
           nfcKeys.push({ name, uid, counter: 1 });
           renderNfcKeys();
-          showAlert('nfc-alert', 'success', `✅ Llave "${name}" vinculada con éxito (UID: ${uid}).`);
+          showAlert('nfc-alert', 'success', `Llave "${name}" vinculada con éxito (UID: ${uid}).`);
         } else {
           if (nfcKeys.length === 0) registerNfcKey();
           else {
             nfcKeys[0].counter += 1;
             renderNfcKeys();
-            showAlert('nfc-alert', 'success', `📲 Toque NFC validado en ${nfcKeys[0].name}. Contador anti-clonación: ${nfcKeys[0].counter}.`);
+            showAlert('nfc-alert', 'success', `Toque NFC validado en ${nfcKeys[0].name}. Contador anti-clonación: ${nfcKeys[0].counter}.`);
           }
         }
         return;
@@ -2352,38 +3362,125 @@
       try {
         const name = document.getElementById('nfc-name').value.trim() || 'Llave NFC Soberana';
         const ndef = new NDEFReader();
-        showAlert('nfc-alert', 'warning', '📲 Acerca tu llave física NFC a la antena del teléfono...');
+        showAlert('nfc-alert', 'warning', 'Acerca tu llave física NFC a la antena del teléfono...');
         await ndef.scan();
         ndef.onreading = (event) => {
           const uid = (event.serialNumber || '').toUpperCase();
           if (!uid) {
-            showAlert('nfc-alert', 'danger', '❌ La etiqueta NFC no reportó un UID válido.');
+            showAlert('nfc-alert', 'danger', 'La etiqueta NFC no reportó un UID válido.');
             return;
           }
           const existing = nfcKeys.find(k => k.uid === uid);
           if (existing) {
             existing.counter += 1;
-            showAlert('nfc-alert', 'success', `📲 Lectura NFC real (${uid}). Contador: ${existing.counter}.`);
+            showAlert('nfc-alert', 'success', `Lectura NFC real (${uid}). Contador: ${existing.counter}.`);
           } else if (!isTap) {
             nfcKeys.push({ name, uid, counter: 1 });
-            showAlert('nfc-alert', 'success', `✅ Llave NFC real vinculada (UID: ${uid}).`);
+            showAlert('nfc-alert', 'success', `Llave NFC real vinculada (UID: ${uid}).`);
           } else {
-            showAlert('nfc-alert', 'danger', `❌ La llave NFC (${uid}) no está registrada.`);
+            showAlert('nfc-alert', 'danger', `La llave NFC (${uid}) no está registrada.`);
           }
           renderNfcKeys();
         };
       } catch (err) {
-        showAlert('nfc-alert', 'danger', `❌ Error leyendo NFC: ${err.message}`);
+        showAlert('nfc-alert', 'danger', `Error leyendo NFC: ${err.message}`);
       }
     }
 
     function registerNfcKey() { return scanPhysicalNfcTag(false); }
     function tapNfcKey() { return scanPhysicalNfcTag(true); }
 
+    // ===================== OTP 6 CASILLAS INTERACTIVAS =====================
+    function initOtpInputs() {
+      document.querySelectorAll('.otp-wrapper').forEach(wrapper => {
+        const targetId = wrapper.dataset.target;
+        const inputs = Array.from(wrapper.querySelectorAll('.otp-digit'));
+
+        inputs.forEach((input, idx) => {
+          input.addEventListener('input', () => {
+            const val = input.value.replace(/[^0-9]/g, '');
+            input.value = val ? val[val.length - 1] : '';
+            syncOtpFromDigits(wrapper);
+            if (val && idx < inputs.length - 1) {
+              inputs[idx + 1].focus();
+              inputs[idx + 1].select();
+            }
+          });
+
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Backspace') {
+              if (!input.value && idx > 0) {
+                inputs[idx - 1].focus();
+                inputs[idx - 1].value = '';
+                syncOtpFromDigits(wrapper);
+                e.preventDefault();
+              }
+            } else if (e.key === 'ArrowLeft' && idx > 0) {
+              inputs[idx - 1].focus();
+            } else if (e.key === 'ArrowRight' && idx < inputs.length - 1) {
+              inputs[idx + 1].focus();
+            }
+          });
+
+          input.addEventListener('paste', (e) => {
+            e.preventDefault();
+            const text = (e.clipboardData || window.clipboardData).getData('text');
+            const clean = text.replace(/[^0-9]/g, '').slice(0, 6);
+            if (clean) {
+              distributeOtp(targetId, clean);
+              const nextIndex = Math.min(clean.length, inputs.length - 1);
+              inputs[nextIndex].focus();
+            }
+          });
+
+          input.addEventListener('focus', () => {
+            input.select();
+          });
+        });
+      });
+    }
+
+    function syncOtpFromDigits(wrapper) {
+      const targetId = wrapper.dataset.target;
+      const inputs = Array.from(wrapper.querySelectorAll('.otp-digit'));
+      const val = inputs.map(i => i.value.trim()).join('');
+      const hidden = document.getElementById(targetId);
+      if (hidden) hidden.value = val;
+    }
+
+    function getOtpValue(targetId) {
+      const hidden = document.getElementById(targetId);
+      if (hidden && hidden.value.length === 6) return hidden.value;
+      const wrapper = document.querySelector(`.otp-wrapper[data-target="${targetId}"]`);
+      if (wrapper) {
+        const digits = Array.from(wrapper.querySelectorAll('.otp-digit')).map(i => i.value.trim()).join('');
+        if (hidden) hidden.value = digits;
+        return digits;
+      }
+      return hidden ? hidden.value.trim() : '';
+    }
+
+    function setOtpValue(targetId, val) {
+      distributeOtp(targetId, val || '');
+    }
+
+    function distributeOtp(targetId, code) {
+      const wrapper = document.querySelector(`.otp-wrapper[data-target="${targetId}"]`);
+      const hidden = document.getElementById(targetId);
+      if (hidden) hidden.value = code;
+      if (wrapper) {
+        const inputs = Array.from(wrapper.querySelectorAll('.otp-digit'));
+        const chars = (code || '').slice(0, inputs.length).split('');
+        inputs.forEach((input, i) => {
+          input.value = chars[i] || '';
+        });
+      }
+    }
+
     // ===================== VERIFICACIÓN 2FA Y RECHAZO DE REPETICIÓN (ANTI-REPLAY) =====================
     async function confirmSetup() {
-      const token = document.getElementById('activate-token').value.trim();
-      if (!token) return showToast('Ingresa el código de 6 dígitos');
+      const token = getOtpValue('activate-token');
+      if (!token || token.length < 6) return showToast('Ingresa el código completo de 6 dígitos');
       try {
         const res = await fetch('/auth/2fa/verify-setup', {
           method: 'POST',
@@ -2393,21 +3490,21 @@
         const json = await res.json();
         if (json.success) {
           lastVerifiedToken = token;
-          showAlert('activate-alert', 'success', '✅ 2FA activado correctamente.');
+          showAlert('activate-alert', 'success', '2FA activado correctamente.');
         } else {
-          showAlert('activate-alert', 'danger', `❌ ${json.reason || 'Token inválido'}`);
+          showAlert('activate-alert', 'danger', json.reason || 'Token inválido');
         }
       } catch (err) {
-        showAlert('activate-alert', 'danger', '❌ Error de comunicación con el servidor');
+        showAlert('activate-alert', 'danger', 'Error de comunicación con el servidor');
       }
     }
 
     async function verifyLogin() {
       if (!biometricUnlocked) {
-        return showAlert('verify-alert', 'warning', '🔒 Debes validar la biometría obligatoria antes de verificar acceso.');
+        return showAlert('verify-alert', 'warning', 'Debes validar la biometría obligatoria antes de verificar acceso.');
       }
-      const token = document.getElementById('verify-token').value.trim();
-      if (!token) return showToast('Ingresa el código de 6 dígitos');
+      const token = getOtpValue('verify-token');
+      if (!token || token.length < 6) return showToast('Ingresa el código completo de 6 dígitos');
       try {
         const res = await fetch('/auth/2fa/verify', {
           method: 'POST',
@@ -2417,19 +3514,19 @@
         const json = await res.json();
         if (json.valid) {
           lastVerifiedToken = token;
-          showAlert('verify-alert', 'success', '✅ Acceso autorizado (RFC 6238 + Biometría OK).');
+          showAlert('verify-alert', 'success', 'Acceso autorizado (RFC 6238 + Biometría OK).');
         } else {
           const type = json.reason === 'REPLAY_DETECTED' ? 'warning' : 'danger';
-          showAlert('verify-alert', type, `⚠️ Rechazado: ${json.reason}`);
+          showAlert('verify-alert', type, `Rechazado: ${json.reason}`);
         }
       } catch (err) {
-        showAlert('verify-alert', 'danger', '❌ Error de comunicación con el servidor');
+        showAlert('verify-alert', 'danger', 'Error de comunicación con el servidor');
       }
     }
 
     function simulateReplay() {
       if (!lastVerifiedToken) return showToast('Verifica primero un token válido');
-      document.getElementById('verify-token').value = lastVerifiedToken;
+      setOtpValue('verify-token', lastVerifiedToken);
       verifyLogin();
     }
 
@@ -2443,16 +3540,406 @@
           body: JSON.stringify({ userId: activeUserId, code })
         });
         const json = await res.json();
-        if (json.valid) showAlert('backup-alert', 'success', '✅ Código de emergencia canjeado exitosamente.');
-        else showAlert('backup-alert', 'danger', `❌ ${json.reason}`);
+        if (json.valid) showAlert('backup-alert', 'success', 'Código de emergencia canjeado exitosamente.');
+        else showAlert('backup-alert', 'danger', json.reason);
       } catch (err) {
-        showAlert('backup-alert', 'danger', '❌ Error de comunicación con el servidor');
+        showAlert('backup-alert', 'danger', 'Error de comunicación con el servidor');
       }
     }
 
     // Ejecución inicial
     applyEnvironmentUi();
+    initOtpInputs();
     updateTimersAndAccounts();
+    updateContinuousCountdown();
+    updateFabVisibility('codigos');
+  </script>
+
+  <!-- MODAL DE AUTENTICACIÓN CON FONDO DIFUMINADO -->
+  <div id="auth-modal-overlay" class="auth-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" onclick="if(event.target === this) closeAuthModal()">
+    <div class="auth-modal">
+      <div class="auth-modal-header">
+        <h2 id="auth-modal-title" class="auth-modal-title" style="display:inline-flex; align-items:center; gap:8px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+          Acceso Soberano
+        </h2>
+        <button id="auth-modal-close-btn" type="button" class="auth-modal-close" onclick="closeAuthModal()" aria-label="Cerrar modal" style="display:inline-flex; align-items:center; justify-content:center;">✕</button>
+      </div>
+
+      <div id="auth-logged-in-panel" style="display:none;">
+        <p style="font-size:13.5px; margin-bottom:12px;">
+          Sesión activa para cédula: <strong id="auth-session-cedula"></strong>
+        </p>
+        <button id="btn-register-passkey" type="button" class="auth-btn" onclick="registerWebAuthnBiometric()">
+          <span style="display:inline-flex; align-items:center; justify-content:center; gap:6px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            Añadir Huella / Face ID en este dispositivo
+          </span>
+        </button>
+        <button type="button" class="auth-btn auth-btn-secondary" onclick="logoutSession()">
+          Cerrar Sesión
+        </button>
+      </div>
+
+      <div id="auth-forms-panel">
+        <div id="auth-mode-tabs" class="auth-mode-tabs">
+          <button id="tab-auth-login" type="button" class="auth-mode-btn active" onclick="setAuthMode('login')">Iniciar Sesión</button>
+          <button id="tab-auth-register" type="button" class="auth-mode-btn" onclick="setAuthMode('register')">Registrarse</button>
+        </div>
+
+        <form id="form-auth-login" onsubmit="submitCedulaLogin(event)">
+          <div class="auth-field">
+            <label for="login-cedula">Cédula</label>
+            <input id="login-cedula" type="text" placeholder="Ej. V-12345678" autocomplete="username" required>
+          </div>
+          <div class="auth-field">
+            <label for="login-password">Contraseña</label>
+            <div class="password-wrap">
+              <input id="login-password" type="password" placeholder="Tu contraseña" autocomplete="current-password" required>
+              <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('login-password', this)" aria-label="Mostrar u ocultar contraseña" title="Mostrar u ocultar contraseña">👁️</button>
+            </div>
+          </div>
+          <button type="submit" class="auth-btn">Iniciar Sesión</button>
+          <button id="btn-webauthn-login" type="button" class="auth-btn auth-btn-secondary" onclick="loginWithWebAuthn()" style="display:none;">
+            <span style="display:inline-flex; align-items:center; justify-content:center; gap:6px;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+              Usar Huella / Face ID
+            </span>
+          </button>
+        </form>
+
+        <div id="form-auth-register" style="display:none;">
+          <form id="form-register-simple" onsubmit="submitSimpleRegister(event)">
+            <div class="auth-field">
+              <label for="reg-cedula">Cédula</label>
+              <input id="reg-cedula" type="text" placeholder="Ej. V-12345678" autocomplete="username" required>
+            </div>
+            <div class="auth-field">
+              <label for="reg-password">Contraseña (mín. 6 caracteres)</label>
+              <div class="password-wrap">
+                <input id="reg-password" type="password" minlength="6" placeholder="Crea una contraseña segura" autocomplete="new-password" required>
+                <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('reg-password', this)" aria-label="Mostrar u ocultar contraseña" title="Mostrar u ocultar contraseña">👁️</button>
+              </div>
+            </div>
+            <button type="submit" class="auth-btn">Registrarse</button>
+          </form>
+        </div>
+      </div>
+
+      <div id="auth-modal-feedback" class="auth-feedback"></div>
+    </div>
+  </div>
+
+  <script>
+    let pendingRegisterCedula = '';
+
+    function bufferToBase64Url(buf) {
+      const bytes = new Uint8Array(buf);
+      let str = '';
+      for (const b of bytes) str += String.fromCharCode(b);
+      return btoa(str).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function base64UrlToUint8Array(b64u) {
+      const pad = '='.repeat((4 - (b64u.length % 4)) % 4);
+      const b64 = (b64u + pad).replace(/-/g, '+').replace(/_/g, '/');
+      const raw = atob(b64);
+      const out = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+      return out;
+    }
+
+    function setAuthFeedback(ok, message) {
+      const el = document.getElementById('auth-modal-feedback');
+      if (!message) {
+        el.className = 'auth-feedback';
+        el.textContent = '';
+        return;
+      }
+      el.className = `auth-feedback show ${ok ? 'ok' : 'err'}`;
+      el.textContent = message;
+    }
+
+    function togglePasswordVisibility(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.textContent = show ? '🙈' : '👁️';
+    }
+
+    function isMobileDevice() {
+      return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+    }
+
+    function openAuthModal() {
+      setAuthFeedback(true, '');
+      document.getElementById('auth-modal-overlay').classList.add('open');
+      const allowMobileBio = isMobileDevice() && Boolean(window.PublicKeyCredential);
+      const webauthnBtn = document.getElementById('btn-webauthn-login');
+      if (webauthnBtn) {
+        webauthnBtn.style.display = allowMobileBio ? 'block' : 'none';
+      }
+      const regPasskeyBtn = document.getElementById('btn-register-passkey');
+      if (regPasskeyBtn) {
+        regPasskeyBtn.style.display = allowMobileBio ? 'block' : 'none';
+      }
+    }
+
+    function closeAuthModal() {
+      document.getElementById('auth-modal-overlay').classList.remove('open');
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeAuthModal();
+      }
+    });
+
+    function setAuthMode(mode) {
+      setAuthFeedback(true, '');
+      const isLogin = mode === 'login';
+      document.getElementById('tab-auth-login').classList.toggle('active', isLogin);
+      document.getElementById('tab-auth-register').classList.toggle('active', !isLogin);
+      document.getElementById('form-auth-login').style.display = isLogin ? 'block' : 'none';
+      document.getElementById('form-auth-register').style.display = isLogin ? 'none' : 'block';
+    }
+
+    async function refreshAuthSession() {
+      try {
+        const res = await fetch('/auth/session', { credentials: 'include' });
+        const chip = document.getElementById('chip-auth-session');
+        const loggedInPanel = document.getElementById('auth-logged-in-panel');
+        const formsPanel = document.getElementById('auth-forms-panel');
+        if (res.ok) {
+          const data = await res.json();
+          if (data.authenticated) {
+            chip.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg> <span>${data.cedula}</span>`;
+            chip.classList.remove('warn');
+            chip.classList.add('ok');
+            document.getElementById('auth-session-cedula').textContent = data.cedula;
+            loggedInPanel.style.display = 'block';
+            formsPanel.style.display = 'none';
+            const closeBtn = document.getElementById('auth-modal-close-btn');
+            if (closeBtn) closeBtn.style.display = 'inline-flex';
+            const regPasskeyBtn = document.getElementById('btn-register-passkey');
+            if (regPasskeyBtn) {
+              regPasskeyBtn.style.display =
+                isMobileDevice() && Boolean(window.PublicKeyCredential) ? 'block' : 'none';
+            }
+            return data.cedula;
+          }
+        }
+        const data = await res.json().catch(() => ({}));
+        chip.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg> <span>Iniciar Sesión</span>';
+        chip.classList.remove('ok');
+        chip.classList.add('warn');
+        loggedInPanel.style.display = 'none';
+        formsPanel.style.display = 'block';
+        const closeBtn = document.getElementById('auth-modal-close-btn');
+        if (closeBtn) closeBtn.style.display = 'inline-flex';
+        const modeTabs = document.getElementById('auth-mode-tabs');
+        if (modeTabs) modeTabs.style.display = 'grid';
+        if (data.hasUsers === false) {
+          setAuthMode('register');
+        } else {
+          setAuthMode('login');
+        }
+        openAuthModal();
+      } catch {
+        setAuthMode('login');
+        openAuthModal();
+      }
+      return null;
+    }
+
+    async function submitSimpleRegister(e) {
+      e.preventDefault();
+      setAuthFeedback(true, '');
+      const cedula = document.getElementById('reg-cedula').value.trim();
+      const password = document.getElementById('reg-password').value;
+      try {
+        const res = await fetch('/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ cedula, password }),
+        });
+        const json = await res.json();
+        if (!res.ok || !json.success) {
+          return setAuthFeedback(false, json.message || json.error || 'Error al registrar cuenta');
+        }
+        setAuthFeedback(true, `✅ Cuenta ${json.cedula} registrada y sesión iniciada.`);
+        await refreshAuthSession();
+        closeAuthModal();
+      } catch {
+        setAuthFeedback(false, 'Error de red al registrar cuenta');
+      }
+    }
+
+    async function submitCedulaLogin(e) {
+      e.preventDefault();
+      setAuthFeedback(true, '');
+      const cedula = document.getElementById('login-cedula').value.trim();
+      const password = document.getElementById('login-password').value;
+      try {
+        const res = await fetch('/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ cedula, password }),
+        });
+        const json = await res.json();
+        if (res.status === 404 && json.error === 'USER_NOT_FOUND') {
+          document.getElementById('reg-cedula').value = cedula;
+          document.getElementById('reg-password').value = password;
+          setAuthMode('register');
+          setAuthFeedback(
+            true,
+            'No existe cuenta con esa cédula. Presiona Registrarse para crear tu cuenta.'
+          );
+          return;
+        }
+        if (!res.ok || !json.success) {
+          return setAuthFeedback(false, json.message || json.error || 'Credenciales inválidas');
+        }
+        setAuthFeedback(true, `✅ Bienvenido, ${json.cedula}`);
+        await refreshAuthSession();
+        closeAuthModal();
+      } catch {
+        setAuthFeedback(false, 'Error de red al iniciar sesión');
+      }
+    }
+
+    async function registerWebAuthnBiometric() {
+      setAuthFeedback(true, '');
+      if (!window.PublicKeyCredential) {
+        return setAuthFeedback(false, 'WebAuthn no está soportado en este navegador.');
+      }
+      const cedula = document.getElementById('auth-session-cedula').textContent.trim();
+      try {
+        const chRes = await fetch('/auth/2fa/biometrics/challenge', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: cedula }),
+        });
+        const chJson = await chRes.json();
+        const ch = chJson.challenge;
+
+        const cred = await navigator.credentials.create({
+          publicKey: {
+            challenge: base64UrlToUint8Array(ch.nonce),
+            rp: { name: 'Soberanía 2FA', id: ch.rpId },
+            user: {
+              id: new TextEncoder().encode(cedula),
+              name: cedula,
+              displayName: cedula,
+            },
+            pubKeyCredParams: [
+              { type: 'public-key', alg: -7 },
+              { type: 'public-key', alg: -257 },
+            ],
+            authenticatorSelection: {
+              authenticatorAttachment: 'platform',
+              userVerification: 'required',
+            },
+            timeout: 60000,
+          },
+        });
+
+        const spkiBuf = cred.response.getPublicKey ? cred.response.getPublicKey() : null;
+        if (!spkiBuf) {
+          return setAuthFeedback(false, 'Este navegador no expone getPublicKey() SPKI.');
+        }
+
+        const regRes = await fetch('/auth/2fa/biometrics/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId: cedula,
+            credentialId: cred.id,
+            spkiBase64: bufferToBase64Url(spkiBuf),
+            type: 'platform',
+          }),
+        });
+        const regJson = await regRes.json();
+        if (!regRes.ok || !regJson.success) {
+          return setAuthFeedback(false, regJson.message || regJson.error || 'No se pudo guardar la biometría');
+        }
+        localStorage.setItem(`webauthn_cred_${cedula}`, cred.id);
+        setAuthFeedback(true, '✅ Huella / Face ID registrada en este dispositivo.');
+      } catch (err) {
+        setAuthFeedback(false, `Error biométrico: ${err.name || 'Error'} - ${err.message || ''}`);
+      }
+    }
+
+    async function loginWithWebAuthn() {
+      setAuthFeedback(true, '');
+      const cedula = document.getElementById('login-cedula').value.trim();
+      if (!cedula) {
+        return setAuthFeedback(false, 'Ingresa tu cédula para identificar tu credencial biométrica.');
+      }
+      try {
+        const chRes = await fetch('/auth/2fa/biometrics/challenge', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: cedula }),
+        });
+        const chJson = await chRes.json();
+        const ch = chJson.challenge;
+        const storedCredId = localStorage.getItem(`webauthn_cred_${cedula}`);
+
+        const assertion = await navigator.credentials.get({
+          publicKey: {
+            challenge: base64UrlToUint8Array(ch.nonce),
+            rpId: ch.rpId,
+            userVerification: 'required',
+            allowCredentials: storedCredId
+              ? [{ type: 'public-key', id: base64UrlToUint8Array(storedCredId) }]
+              : [],
+            timeout: 60000,
+          },
+        });
+
+        const verifyRes = await fetch('/auth/webauthn/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            cedula,
+            challengeId: ch.challengeId,
+            credentialId: assertion.id,
+            authenticatorDataB64: bufferToBase64Url(assertion.response.authenticatorData),
+            clientDataJsonB64: bufferToBase64Url(assertion.response.clientDataJSON),
+            signatureB64: bufferToBase64Url(assertion.response.signature),
+          }),
+        });
+        const verifyJson = await verifyRes.json();
+        if (!verifyRes.ok || !verifyJson.success) {
+          return setAuthFeedback(false, verifyJson.message || verifyJson.error || 'Falló la verificación biométrica');
+        }
+        setAuthFeedback(true, `✅ Sesión iniciada con huella/Face ID para ${verifyJson.cedula}`);
+        await refreshAuthSession();
+        closeAuthModal();
+      } catch (err) {
+        setAuthFeedback(false, `Error WebAuthn: ${err.name || 'Error'} - ${err.message || ''}`);
+      }
+    }
+
+    async function logoutSession() {
+      await fetch('/auth/logout', { method: 'POST', credentials: 'include' });
+      setAuthFeedback(true, 'Sesión cerrada.');
+      await refreshAuthSession();
+    }
+
+    // Verificar sesión apenas carga la página (abre el modal automáticamente si no hay sesión)
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => {
+        void refreshAuthSession();
+      });
+    } else {
+      void refreshAuthSession();
+    }
   </script>
 </body>
 </html>

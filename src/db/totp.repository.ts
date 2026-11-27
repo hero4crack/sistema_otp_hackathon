@@ -479,13 +479,14 @@ export class TotpRepository {
     await this.withBusyRetry(() =>
       this.db.execute({
         sql: `INSERT OR REPLACE INTO biometric_credentials
-              (user_id, credential_id, public_key_pem, type, created_at)
-              VALUES (?, ?, ?, ?, ?)`,
+              (user_id, credential_id, public_key_pem, type, sign_count, created_at)
+              VALUES (?, ?, ?, ?, ?, ?)`,
         args: [
           record.userId,
           record.credentialId,
           record.publicKeyPem,
           record.type,
+          record.signCount ?? 0,
           record.createdAt,
         ],
       })
@@ -495,7 +496,7 @@ export class TotpRepository {
   async getBiometricCredentials(userId: string): Promise<BiometricCredentialRecord[]> {
     const result = await this.withBusyRetry(() =>
       this.db.execute({
-        sql: `SELECT user_id, credential_id, public_key_pem, type, created_at
+        sql: `SELECT user_id, credential_id, public_key_pem, type, sign_count, created_at
               FROM biometric_credentials
               WHERE user_id = ?`,
         args: [userId],
@@ -507,8 +508,24 @@ export class TotpRepository {
       credentialId: String(row.credential_id),
       publicKeyPem: String(row.public_key_pem),
       type: String(row.type) as BiometricCredentialRecord['type'],
+      signCount: row.sign_count !== null && row.sign_count !== undefined ? Number(row.sign_count) : 0,
       createdAt: String(row.created_at),
     }));
+  }
+
+  async updateBiometricSignCount(
+    userId: string,
+    credentialId: string,
+    signCount: number
+  ): Promise<void> {
+    await this.withBusyRetry(() =>
+      this.db.execute({
+        sql: `UPDATE biometric_credentials
+              SET sign_count = ?
+              WHERE user_id = ? AND credential_id = ?`,
+        args: [signCount, userId, credentialId],
+      })
+    );
   }
 
   async saveBiometricChallenge(challenge: BiometricChallenge): Promise<void> {
@@ -706,5 +723,139 @@ export class TotpRepository {
       })
     );
     return result.rowsAffected > 0;
+  }
+
+  // ===================== USUARIOS (CÉDULA + CONTRASEÑA) Y SESIONES =====================
+
+  async countUsers(): Promise<number> {
+    const result = await this.withBusyRetry(() =>
+      this.db.execute('SELECT COUNT(*) AS total FROM users')
+    );
+    return Number(result.rows[0]?.total ?? 0);
+  }
+
+  async getUserByCedula(
+    cedula: string
+  ): Promise<{ cedula: string; passwordHash: string; createdAt: string; updatedAt: string } | null> {
+    const result = await this.withBusyRetry(() =>
+      this.db.execute({
+        sql: `SELECT cedula, password_hash, created_at, updated_at
+              FROM users
+              WHERE cedula = ?
+              LIMIT 1`,
+        args: [cedula],
+      })
+    );
+    if (result.rows.length === 0) return null;
+    const row = result.rows[0];
+    return {
+      cedula: String(row.cedula),
+      passwordHash: String(row.password_hash),
+      createdAt: String(row.created_at),
+      updatedAt: String(row.updated_at),
+    };
+  }
+
+  async savePendingRegistration(
+    cedula: string,
+    passwordHash: string,
+    expiresAt: number
+  ): Promise<void> {
+    await this.withBusyRetry(() =>
+      this.db.execute({
+        sql: `INSERT OR REPLACE INTO pending_registrations (cedula, password_hash, expires_at, created_at)
+              VALUES (?, ?, ?, datetime('now'))`,
+        args: [cedula, passwordHash, expiresAt],
+      })
+    );
+  }
+
+  async getPendingRegistration(
+    cedula: string
+  ): Promise<{ cedula: string; passwordHash: string; expiresAt: number } | null> {
+    const result = await this.withBusyRetry(() =>
+      this.db.execute({
+        sql: `SELECT cedula, password_hash, expires_at
+              FROM pending_registrations
+              WHERE cedula = ?
+              LIMIT 1`,
+        args: [cedula],
+      })
+    );
+    if (result.rows.length === 0) return null;
+    const row = result.rows[0];
+    return {
+      cedula: String(row.cedula),
+      passwordHash: String(row.password_hash),
+      expiresAt: Number(row.expires_at),
+    };
+  }
+
+  async finalizeUserRegistration(cedula: string, passwordHash: string): Promise<void> {
+    await this.withWriteTransaction(async (tx) => {
+      await tx.execute({
+        sql: `INSERT INTO users (cedula, password_hash, created_at, updated_at)
+              VALUES (?, ?, datetime('now'), datetime('now'))`,
+        args: [cedula, passwordHash],
+      });
+      await tx.execute({
+        sql: `DELETE FROM pending_registrations WHERE cedula = ?`,
+        args: [cedula],
+      });
+    });
+  }
+
+  async createSession(cedula: string, ttlSeconds = 3600): Promise<{
+    sessionId: string;
+    cedula: string;
+    expiresAt: number;
+  }> {
+    const sessionId = randomBytes(32).toString('base64url');
+    const expiresAt = Date.now() + ttlSeconds * 1000;
+    await this.withBusyRetry(() =>
+      this.db.execute({
+        sql: `INSERT INTO sessions (session_id, cedula, expires_at, created_at)
+              VALUES (?, ?, ?, datetime('now'))`,
+        args: [sessionId, cedula, expiresAt],
+      })
+    );
+    return { sessionId, cedula, expiresAt };
+  }
+
+  async getSession(sessionId: string): Promise<{
+    sessionId: string;
+    cedula: string;
+    expiresAt: number;
+  } | null> {
+    const result = await this.withBusyRetry(() =>
+      this.db.execute({
+        sql: `SELECT session_id, cedula, expires_at
+              FROM sessions
+              WHERE session_id = ?
+              LIMIT 1`,
+        args: [sessionId],
+      })
+    );
+    if (result.rows.length === 0) return null;
+    const row = result.rows[0];
+    const expiresAt = Number(row.expires_at);
+    if (Date.now() > expiresAt) {
+      await this.deleteSession(sessionId);
+      return null;
+    }
+    return {
+      sessionId: String(row.session_id),
+      cedula: String(row.cedula),
+      expiresAt,
+    };
+  }
+
+  async deleteSession(sessionId: string): Promise<void> {
+    await this.withBusyRetry(() =>
+      this.db.execute({
+        sql: `DELETE FROM sessions WHERE session_id = ?`,
+        args: [sessionId],
+      })
+    );
   }
 }

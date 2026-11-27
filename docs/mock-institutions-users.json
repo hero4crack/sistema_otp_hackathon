@@ -1,0 +1,51 @@
+{
+  "institutions": [
+    {
+      "id": "inst_mincyt_01",
+      "rif": "G-20000001-0",
+      "name": "Ministerio del Poder Popular para Ciencia y Tecnología",
+      "rp_id": "localhost",
+      "api_key_hash": null,
+      "is_active": 1,
+      "created_at": "2026-11-27T14:00:00Z",
+      "updated_at": "2026-11-27T14:00:00Z"
+    },
+    {
+      "id": "inst_fundacite_carabobo",
+      "rif": "G-20004512-3",
+      "name": "Fundacite Carabobo",
+      "rp_id": "localhost",
+      "api_key_hash": null,
+      "is_active": 1,
+      "created_at": "2026-11-27T14:00:00Z",
+      "updated_at": "2026-11-27T14:00:00Z"
+    }
+  ],
+  "users": [
+    {
+      "cedula": "V-12345678",
+      "institution_id": "inst_mincyt_01",
+      "password_hash": "scrypt$00112233445566778899aabbccddeeff$...",
+      "is_active": 1,
+      "totp_enabled": true,
+      "webauthn_credentials": [
+        {
+          "credential_id": "cred_demo_platform_01",
+          "type": "platform",
+          "sign_count": 1
+        }
+      ],
+      "created_at": "2026-11-27T14:00:00Z"
+    }
+  ],
+  "sessions": [
+    {
+      "session_id": "opaque_random_session_token_base64url",
+      "cedula": "V-12345678",
+      "institution_id": "inst_mincyt_01",
+      "auth_method": "password",
+      "expires_at": 1795806000000,
+      "created_at": "2026-11-27T14:00:00Z"
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import {
   HttpInputError,
   MAX_PEM_LENGTH,
   MAX_USER_ID_LENGTH,
+  authorizeUserAccess,
   handleRouteError,
   normalizeNonEmptyString,
   parseBiometricProof,
@@ -33,6 +34,21 @@ export async function handleBiometricRoutes(
     try {
       const body = await parseJsonBody<{ userId?: unknown; ttlMs?: unknown }>(req);
       const userId = normalizeNonEmptyString(body.userId, 'userId', MAX_USER_ID_LENGTH);
+      const clientIp = RateLimiter.extractClientIp(req);
+      if (
+        !(await ctx.enforceRateLimit(
+          req,
+          res,
+          'challenge',
+          userId,
+          clientIp,
+          '/auth/2fa/biometric/challenge',
+          { maxUserAttempts: 15, maxIpAttempts: 60 }
+        ))
+      ) {
+        return true;
+      }
+
       const ttlMs = parseOptionalTtlMs(body.ttlMs);
       const challenge = ctx.engine.createBiometricChallenge(userId, ttlMs);
       await ctx.totpRepo.saveBiometricChallenge(challenge);
@@ -118,6 +134,23 @@ export async function handleBiometricRoutes(
       }>(req);
 
       const userId = normalizeNonEmptyString(body.userId, 'userId', MAX_USER_ID_LENGTH);
+      const clientIp = RateLimiter.extractClientIp(req);
+      if (
+        !(await ctx.enforceRateLimit(
+          req,
+          res,
+          'bio-register',
+          userId,
+          clientIp,
+          '/auth/2fa/biometrics/register',
+          { maxUserAttempts: 10, maxIpAttempts: 60 }
+        ))
+      ) {
+        return true;
+      }
+
+      await authorizeUserAccess(req, ctx, userId);
+
       const credentialId = normalizeNonEmptyString(body.credentialId, 'credentialId', 256);
       const credType =
         body.type !== undefined ? normalizeNonEmptyString(body.type, 'type', 32) : 'platform';
@@ -136,35 +169,45 @@ export async function handleBiometricRoutes(
           'publicKeyPem',
           MAX_PEM_LENGTH
         );
-        const record = ctx.engine.registerBiometricCredential({
-          userId,
-          credentialId,
-          publicKeyPem,
-          type: credType as 'fingerprint' | 'face' | 'webauthn' | 'platform',
-        });
+        let record: ReturnType<typeof ctx.engine.registerBiometricCredential>;
+        try {
+          record = ctx.engine.registerBiometricCredential({
+            userId,
+            credentialId,
+            publicKeyPem,
+            type: credType as 'fingerprint' | 'face' | 'webauthn' | 'platform',
+          });
+        } catch {
+          throw new HttpInputError(
+            400,
+            'INVALID_BIOMETRIC_KEY',
+            'Clave pública biométrica PEM inválida'
+          );
+        }
         await ctx.totpRepo.saveBiometricCredential(record);
         sendJson(req, res, 200, { success: true, credentialId: record.credentialId });
       } else {
         const spkiBase64 = normalizeNonEmptyString(body.spkiBase64, 'spkiBase64', MAX_PEM_LENGTH);
-        const record = ctx.engine.biometricGuard.registerSpkiCredential({
-          userId,
-          credentialId,
-          spkiBase64,
-          type: credType as 'fingerprint' | 'face' | 'webauthn' | 'platform',
-        });
+        let record: ReturnType<typeof ctx.engine.biometricGuard.registerSpkiCredential>;
+        try {
+          record = ctx.engine.biometricGuard.registerSpkiCredential({
+            userId,
+            credentialId,
+            spkiBase64,
+            type: credType as 'fingerprint' | 'face' | 'webauthn' | 'platform',
+          });
+        } catch {
+          throw new HttpInputError(
+            400,
+            'INVALID_BIOMETRIC_KEY',
+            'Clave pública biométrica SPKI inválida'
+          );
+        }
         await ctx.totpRepo.saveBiometricCredential(record);
         sendJson(req, res, 200, { success: true, credentialId: record.credentialId });
       }
     } catch (err) {
-      if (err instanceof HttpInputError) {
-        handleRouteError(req, res, err, 'POST /auth/2fa/biometrics/register');
-      } else {
-        sendJson(req, res, 400, {
-          success: false,
-          error: 'INVALID_BIOMETRIC_KEY',
-          message: err instanceof Error ? err.message : String(err),
-        });
-      }
+      handleRouteError(req, res, err, 'POST /auth/2fa/biometrics/register');
     }
     return true;
   }
@@ -174,6 +217,21 @@ export async function handleBiometricRoutes(
     try {
       const body = await parseJsonBody<{ userId?: unknown; ttlMs?: unknown }>(req);
       const userId = normalizeNonEmptyString(body.userId, 'userId', MAX_USER_ID_LENGTH);
+      const clientIp = RateLimiter.extractClientIp(req);
+      if (
+        !(await ctx.enforceRateLimit(
+          req,
+          res,
+          'challenge',
+          userId,
+          clientIp,
+          '/auth/2fa/biometrics/challenge',
+          { maxUserAttempts: 15, maxIpAttempts: 60 }
+        ))
+      ) {
+        return true;
+      }
+
       const ttlMs = parseOptionalTtlMs(body.ttlMs);
       const challenge = ctx.engine.createBiometricChallenge(userId, ttlMs);
       await ctx.totpRepo.saveBiometricChallenge(challenge);
@@ -211,6 +269,21 @@ export async function handleBiometricRoutes(
       );
       const signatureB64 = normalizeNonEmptyString(body.signatureB64, 'signatureB64', 2048);
 
+      const clientIp = RateLimiter.extractClientIp(req);
+      if (
+        !(await ctx.enforceRateLimit(
+          req,
+          res,
+          'bio-webauthn',
+          userId,
+          clientIp,
+          '/auth/2fa/biometrics/verify',
+          { maxUserAttempts: 5, maxIpAttempts: 30 }
+        ))
+      ) {
+        return true;
+      }
+
       await ctx.hydrateUserBiometrics(userId);
       await ctx.prepareBiometricChallenge(challengeId);
       const result = ctx.engine.biometricGuard.verifyWebAuthnAssertion({
@@ -222,6 +295,12 @@ export async function handleBiometricRoutes(
         signatureB64,
       });
       if (!result.valid) {
+        await ctx.recordSecurityEvent({
+          userId,
+          clientIp,
+          endpoint: '/auth/2fa/biometrics/verify',
+          outcome: 'BIOMETRIC_FAILED',
+        });
         sendJson(req, res, 401, {
           success: false,
           error: result.reason || 'INVALID_BIOMETRIC_PROOF',
@@ -229,6 +308,16 @@ export async function handleBiometricRoutes(
         });
         return true;
       }
+      if (result.signCount !== undefined) {
+        await ctx.totpRepo.updateBiometricSignCount?.(userId, credentialId, result.signCount);
+      }
+      RateLimiter.resetRequestLimits('bio-webauthn', userId, clientIp);
+      await ctx.recordSecurityEvent({
+        userId,
+        clientIp,
+        endpoint: '/auth/2fa/biometrics/verify',
+        outcome: 'SUCCESS',
+      });
       sendJson(req, res, 200, {
         success: true,
         ...result,

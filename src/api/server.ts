@@ -11,8 +11,61 @@ import { TwoFactorRoutes } from './routes/two-factor.routes.js';
 import { SimulatorRoutes } from './routes/simulator.routes.js';
 import { JwtService } from './services/jwt.service.js';
 import { AnomalyHeuristicService } from './services/anomaly-heuristic.service.js';
+import type { ApiMaintenanceService } from './services/maintenance.service.js';
 
 const PORT = Number(process.env.PORT) || 3000;
+const serverMaintenanceMap = new WeakMap<Server, ApiMaintenanceService>();
+
+export const HTTP_SERVER_TIMEOUTS = {
+  requestTimeoutMs: 30_000,
+  headersTimeoutMs: 10_000,
+  keepAliveTimeoutMs: 5_000,
+} as const;
+
+export const HTML_CONTENT_SECURITY_POLICY =
+  "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+
+export function registerGracefulShutdown(
+  server: Server,
+  options?: {
+    onShutdownStart?: () => void;
+    onExit?: (code: number) => void;
+    forceTimeoutMs?: number;
+  }
+): () => void {
+  let shuttingDown = false;
+  const onExit = options?.onExit ?? ((code: number) => process.exit(code));
+  const forceTimeoutMs = options?.forceTimeoutMs ?? 5_000;
+
+  const shutdown = () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    serverMaintenanceMap.get(server)?.stop();
+    options?.onShutdownStart?.();
+
+    const forceTimer = setTimeout(() => {
+      onExit(1);
+    }, forceTimeoutMs);
+    forceTimer.unref?.();
+
+    server.close(() => {
+      clearTimeout(forceTimer);
+      onExit(0);
+    });
+    server.closeIdleConnections?.();
+  };
+
+  process.once('SIGTERM', shutdown);
+  process.once('SIGINT', shutdown);
+
+  const detach = () => {
+    process.off('SIGTERM', shutdown);
+    process.off('SIGINT', shutdown);
+  };
+  server.once('close', detach);
+
+  return detach;
+}
 
 export interface CreateTotpServerOptions {
   dbClient?: Client;
@@ -44,6 +97,7 @@ export async function createTotpServerWithContext(
   options: CreateTotpServerOptions = {}
 ): Promise<TotpServerContext> {
   CryptoService.validateMasterKey();
+  AnomalyHeuristicService.validateAuditHmacKey();
   await initializeDatabase(options.dbClient);
   const totpRepo = options.totpRepo ?? new TotpRepository(options.dbClient);
   const engine =
@@ -51,6 +105,7 @@ export async function createTotpServerWithContext(
     new TotpEngine({
       issuer: process.env.APP_ISSUER || 'MiAplicacion',
       window: 1,
+      rpId: process.env.WEBAUTHN_RP_ID?.trim() || 'localhost',
     });
   const jwtService = options.jwtService ?? new JwtService();
   const anomalyService = options.anomalyService ?? new AnomalyHeuristicService();
@@ -80,16 +135,34 @@ export async function createTotpServerWithContext(
       res.setHeader('X-Frame-Options', 'DENY');
       res.setHeader('Referrer-Policy', 'no-referrer');
 
-      // 1. Manejo de rutas API /auth/2fa/*
+      // 1. Manejo de rutas API /auth/2fa/* y /health
       const handled = await routes.handleRequest(req, res);
       if (handled) return;
 
       // 2. Servir interfaces Web y recursos estáticos desde src/ui/
-      const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+      let url: URL;
+      try {
+        url = new URL(req.url || '/', 'http://localhost');
+      } catch {
+        res.statusCode = 400;
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.end(
+          JSON.stringify({
+            success: false,
+            error: 'INVALID_INPUT',
+            message: 'URL de petición inválida',
+          })
+        );
+        return;
+      }
+
+      const rawPathname = url.pathname;
+      const pathname = rawPathname.length > 1 ? rawPathname.replace(/\/+$/, '') : rawPathname;
 
       // Servir assets estáticos (/assets/*)
-      if (url.pathname.startsWith('/assets/')) {
-        const assetName = url.pathname.replace(/^\/assets\//, '');
+      if (pathname.startsWith('/assets/')) {
+        const assetName = pathname.replace(/^\/assets\//, '');
         // Evitar directory traversal
         const safeAssetName = assetName.replace(/(\.\.[\/\\])+/g, '');
         const assetPath = join(process.cwd(), 'src', 'ui', 'assets', safeAssetName);
@@ -112,7 +185,6 @@ export async function createTotpServerWithContext(
           return;
         }
       }
-
       const staticPageMap: Record<string, string> = {
         '/': 'index.html',
         '/index.html': 'index.html',
@@ -121,14 +193,32 @@ export async function createTotpServerWithContext(
         '/simulador': 'simulador.html',
         '/simulador.html': 'simulador.html',
       };
-      const targetFile = staticPageMap[url.pathname];
+      const targetFile = staticPageMap[pathname];
       if (targetFile) {
         const uiPath = join(process.cwd(), 'src', 'ui', targetFile);
         if (existsSync(uiPath)) {
+          const method = req.method || 'GET';
+          if (method !== 'GET' && method !== 'HEAD') {
+            res.statusCode = 405;
+            res.setHeader('Allow', 'GET, HEAD, OPTIONS');
+            res.setHeader('Cache-Control', 'no-store');
+            res.setHeader('Content-Type', 'application/json; charset=utf-8');
+            res.end(
+              JSON.stringify({
+                success: false,
+                error: 'METHOD_NOT_ALLOWED',
+                message: `Método ${method} no permitido para ${pathname}`,
+              })
+            );
+            return;
+          }
+
           const html = readFileSync(uiPath, 'utf-8');
           res.setHeader('Content-Type', 'text/html; charset=utf-8');
+          res.setHeader('Content-Security-Policy', HTML_CONTENT_SECURITY_POLICY);
+          res.setHeader('Cache-Control', 'no-store');
           res.statusCode = 200;
-          res.end(html);
+          res.end(method === 'HEAD' ? undefined : html);
           return;
         }
       }
@@ -139,15 +229,34 @@ export async function createTotpServerWithContext(
 
       // 4. 404 Not Found
       res.statusCode = 404;
+      res.setHeader('Cache-Control', 'no-store');
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
-      res.end(JSON.stringify({ error: 'NOT_FOUND' }));
+      res.end(
+        JSON.stringify({
+          success: false,
+          error: 'NOT_FOUND',
+          message: 'Recurso o endpoint no encontrado',
+        })
+      );
     } catch (err) {
       console.error('Error interno en servidor TOTP:', err instanceof Error ? err.message : String(err));
       res.statusCode = 500;
+      res.setHeader('Cache-Control', 'no-store');
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
-      res.end(JSON.stringify({ error: 'INTERNAL_SERVER_ERROR' }));
+      res.end(
+        JSON.stringify({
+          success: false,
+          error: 'INTERNAL_SERVER_ERROR',
+          message: 'Error interno del servidor',
+        })
+      );
     }
   });
+
+  server.requestTimeout = HTTP_SERVER_TIMEOUTS.requestTimeoutMs;
+  server.headersTimeout = HTTP_SERVER_TIMEOUTS.headersTimeoutMs;
+  server.keepAliveTimeout = HTTP_SERVER_TIMEOUTS.keepAliveTimeoutMs;
+  serverMaintenanceMap.set(server, maintenance);
 
   server.on('close', () => {
     maintenance.stop();
@@ -172,6 +281,7 @@ const isMainScript =
 if (isMainScript) {
   // Start server using the wrapper that returns a Server instance
   createTotpServer().then((server) => {
+    registerGracefulShutdown(server);
     server.listen(PORT, () => {
       console.log('Server object:', server);
 

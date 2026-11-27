@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { verify as cryptoVerify } from 'node:crypto';
+import { generateKeyPairSync, sign as cryptoSign, verify as cryptoVerify } from 'node:crypto';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { createTotpServer } from '../../src/api/server.js';
@@ -199,6 +199,129 @@ describe('Tokens de Sesión JWT Asimétricos (Ed25519 / EdDSA)', () => {
 
       if (prevAllowEphemeral === undefined) delete process.env.ALLOW_EPHEMERAL_JWT_KEYS;
       else process.env.ALLOW_EPHEMERAL_JWT_KEYS = prevAllowEphemeral;
+    }
+  });
+
+  it('7. Debe validar estrictamente iss, sub, jti y mfa en verifySessionToken', () => {
+    const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+    const privateKeyPem = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+    const publicKeyPem = publicKey.export({ type: 'spki', format: 'pem' }).toString();
+
+    const jwtSvc = new JwtService({
+      privateKeyPem,
+      publicKeyPem,
+      issuer: 'ExpectedIssuer',
+    });
+
+    const signCustom = (payload: Record<string, unknown>) => {
+      const h = Buffer.from(JSON.stringify({ alg: 'EdDSA', typ: 'JWT' })).toString('base64url');
+      const p = Buffer.from(JSON.stringify(payload)).toString('base64url');
+      const sig = cryptoSign(null, Buffer.from(`${h}.${p}`, 'utf8'), privateKey).toString(
+        'base64url'
+      );
+      return `${h}.${p}.${sig}`;
+    };
+
+    const futureExp = Math.floor(Date.now() / 1000) + 300;
+
+    // 7a. Issuer diferente -> INVALID_ISSUER
+    const wrongIssToken = signCustom({
+      sub: 'user-1',
+      iss: 'OtherIssuer',
+      mfa: true,
+      method: 'totp',
+      jti: 'jti-1',
+      iat: futureExp - 300,
+      exp: futureExp,
+    });
+    expect(jwtSvc.verifySessionToken(wrongIssToken)).toEqual({
+      valid: false,
+      reason: 'INVALID_ISSUER',
+    });
+
+    // 7b. sub vacío -> INVALID_CLAIMS
+    const emptySubToken = signCustom({
+      sub: '   ',
+      iss: 'ExpectedIssuer',
+      mfa: true,
+      method: 'totp',
+      jti: 'jti-2',
+      iat: futureExp - 300,
+      exp: futureExp,
+    });
+    expect(jwtSvc.verifySessionToken(emptySubToken)).toEqual({
+      valid: false,
+      reason: 'INVALID_CLAIMS',
+    });
+
+    // 7c. jti ausente/vacío -> INVALID_CLAIMS
+    const missingJtiToken = signCustom({
+      sub: 'user-1',
+      iss: 'ExpectedIssuer',
+      mfa: true,
+      method: 'totp',
+      iat: futureExp - 300,
+      exp: futureExp,
+    });
+    expect(jwtSvc.verifySessionToken(missingJtiToken)).toEqual({
+      valid: false,
+      reason: 'INVALID_CLAIMS',
+    });
+  });
+
+  it('8. Debe emitir sessionToken con mfa: true en /verify y autorizar rutas protegidas bajo REQUIRE_USER_AUTH=true', async () => {
+    const [, payloadB64] = issuedJwt.split('.');
+    const decoded = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8')) as {
+      sub?: string;
+      mfa?: boolean;
+      jti?: string;
+      iss?: string;
+    };
+    expect(decoded.mfa).toBe(true);
+    expect(decoded.sub).toBe(userId);
+    expect(typeof decoded.jti).toBe('string');
+
+    const prevRequireUserAuth = process.env.REQUIRE_USER_AUTH;
+    process.env.REQUIRE_USER_AUTH = 'true';
+
+    try {
+      // Sin token -> 401 UNAUTHORIZED
+      const noAuthStatus = await fetch(
+        `${baseUrl}/auth/2fa/status?userId=${encodeURIComponent(userId)}`
+      );
+      expect(noAuthStatus.status).toBe(401);
+
+      const noAuthKeys = await fetch(
+        `${baseUrl}/auth/2fa/nfc/keys?userId=${encodeURIComponent(userId)}`
+      );
+      expect(noAuthKeys.status).toBe(401);
+
+      // Token emitido por /verify contra otro userId -> 403 USER_MISMATCH
+      const wrongUserStatus = await fetch(
+        `${baseUrl}/auth/2fa/status?userId=${encodeURIComponent('otro_usuario_distinto')}`,
+        { headers: { Authorization: `Bearer ${issuedJwt}` } }
+      );
+      expect(wrongUserStatus.status).toBe(403);
+      expect((await wrongUserStatus.json()).error).toBe('USER_MISMATCH');
+
+      // Token emitido por /verify contra el propietario -> 200 OK en status y nfc/keys
+      const authStatus = await fetch(
+        `${baseUrl}/auth/2fa/status?userId=${encodeURIComponent(userId)}`,
+        { headers: { Authorization: `Bearer ${issuedJwt}` } }
+      );
+      expect(authStatus.status).toBe(200);
+      const authStatusJson = await authStatus.json();
+      expect(authStatusJson.isEnabled).toBe(true);
+
+      const authKeys = await fetch(
+        `${baseUrl}/auth/2fa/nfc/keys?userId=${encodeURIComponent(userId)}`,
+        { headers: { Authorization: `Bearer ${issuedJwt}` } }
+      );
+      expect(authKeys.status).toBe(200);
+      expect(Array.isArray((await authKeys.json()).keys)).toBe(true);
+    } finally {
+      if (prevRequireUserAuth === undefined) delete process.env.REQUIRE_USER_AUTH;
+      else process.env.REQUIRE_USER_AUTH = prevRequireUserAuth;
     }
   });
 });

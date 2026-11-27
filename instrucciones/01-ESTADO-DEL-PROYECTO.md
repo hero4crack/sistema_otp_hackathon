@@ -4,7 +4,7 @@
 **Rama Principal:** `main`  
 **Rama de Desarrollo Activa:** `herrera`  
 **Ramas Adicionales:** `desarrollo`, `diseño`, `hector`, `feat/modulo-3-api`  
-**Tests Automatizados:** ✅ **116 pasados de 116 ejecutados (17 suites, 100% passing)**  
+**Tests Automatizados:** ✅ **119 pasados de 119 ejecutados (18 suites, 100% passing)**  
 **Cumplimiento Términos de Referencia Mincyt (/pdf):** 🏆 **100% (100 / 100 puntos en las 7 dimensiones)**
 
 ---
@@ -115,3 +115,4 @@
 | 2026-11-26 | `feat/modulo-3-api` | `1efd0d4` | Luis Jimenez | Tablas SQLite `audit_logs`/`revoked_tokens`/`revoked_users`, rutas `/auth/2fa/admin/*`, verificación `TOKEN_REVOKED` en `/token/verify` y tarjeta en `/api-key` | 87 / 87 |
 | 2026-11-27 | `herrera` | `Agente / Herrera` | Jose Herrera | Migración total de `TotpService` a motor soberano RFC 6238, creación de Validador Integral Oficial Mincyt 100/100 pts (`SystemValidator`, `npm run validate`, `GET /auth/2fa/validate-system`), soporte SHA-256/512 y resolución limpia de bitácora | 98 / 98 |
 | 2026-11-27 | `herrera` | `Fusión Total` | Jose Herrera | Fusión limpia de `desarrollo`, `feat/modulo-3-api`, `diseño`, `hector` y `Serven` en `herrera` (rutas modularizadas, SQLite biometría/NFC, modo oscuro, QR/OCR cámara, simulador OTP y corrección de tipos TS) | 116 / 116 |
+| 2026-11-27 | `hector` | `feat(auth): mysql + login modal` | Hector / Agente | Adaptador MySQL (`mysql-adapter.ts`) + esquema dual `schema-turso-mysql.sql` (instituciones/usuarios/sesiones), modal difuminado automático sin TOTP en login y con detección de primera vez (`hasUsers`), y suite `auth-session-flow.test.ts` | 119 / 119 |

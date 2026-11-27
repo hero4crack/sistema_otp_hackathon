@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS biometric_credentials (
   credential_id TEXT NOT NULL,
   public_key_pem TEXT NOT NULL,
   type TEXT NOT NULL,
+  sign_count INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL,
   PRIMARY KEY (user_id, credential_id)
 );
@@ -99,3 +100,28 @@ CREATE INDEX IF NOT EXISTS idx_biometric_credentials_user ON biometric_credentia
 CREATE INDEX IF NOT EXISTS idx_biometric_challenges_expires ON biometric_challenges(expires_at);
 CREATE INDEX IF NOT EXISTS idx_nfc_keys_user ON nfc_keys(user_id);
 CREATE INDEX IF NOT EXISTS idx_nfc_challenges_expires ON nfc_challenges(expires_at);
+
+CREATE TABLE IF NOT EXISTS users (
+  cedula TEXT PRIMARY KEY,
+  password_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS pending_registrations (
+  cedula TEXT PRIMARY KEY,
+  password_hash TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  session_id TEXT PRIMARY KEY,
+  cedula TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (cedula) REFERENCES users(cedula) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_sessions_cedula ON sessions(cedula);
+CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at);

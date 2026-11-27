@@ -14,10 +14,12 @@ import {
 import { SystemValidator } from '../../validator/system-validator.js';
 import { ApiMaintenanceService } from '../services/maintenance.service.js';
 import {
+  HttpInputError,
   handleRouteError,
   sendJson,
   setSecurityHeaders,
   type DomainRouteHandler,
+  type RateLimitOptions,
   type RouteContext,
   type RouteRequestInfo,
 } from './route-context.js';
@@ -26,14 +28,48 @@ import { handleBiometricRoutes } from './biometric.routes.js';
 import { handleNfcRoutes } from './nfc.routes.js';
 import { handleTokenRoutes } from './token.routes.js';
 import { handleAdminRoutes } from './admin.routes.js';
+import { handleAuthRoutes } from './auth.routes.js';
 
 const DOMAIN_HANDLERS: readonly DomainRouteHandler[] = [
+  handleAuthRoutes,
   handleTotpRoutes,
   handleBiometricRoutes,
   handleNfcRoutes,
   handleTokenRoutes,
   handleAdminRoutes,
 ];
+
+const ALLOWED_METHODS_BY_PATH: ReadonlyMap<string, readonly string[]> = new Map([
+  ['/health', ['GET', 'OPTIONS']],
+  ['/auth/2fa/setup', ['POST', 'OPTIONS']],
+  ['/auth/2fa/verify-setup', ['POST', 'OPTIONS']],
+  ['/auth/2fa/verify', ['POST', 'OPTIONS']],
+  ['/auth/2fa/verify-backup', ['POST', 'OPTIONS']],
+  ['/auth/2fa/status', ['GET', 'OPTIONS']],
+  ['/auth/2fa/countdown', ['GET', 'OPTIONS']],
+  ['/auth/2fa/scan-qr', ['POST', 'OPTIONS']],
+  ['/auth/2fa/scan-ocr', ['POST', 'OPTIONS']],
+  ['/auth/2fa/biometric/challenge', ['POST', 'OPTIONS']],
+  ['/auth/2fa/biometric/verify', ['POST', 'OPTIONS']],
+  ['/auth/2fa/biometrics/register', ['POST', 'OPTIONS']],
+  ['/auth/2fa/biometrics/challenge', ['POST', 'OPTIONS']],
+  ['/auth/2fa/biometrics/verify', ['POST', 'OPTIONS']],
+  ['/auth/2fa/public-key', ['GET', 'OPTIONS']],
+  ['/auth/2fa/token/verify', ['POST', 'OPTIONS']],
+  ['/auth/2fa/nfc/register', ['POST', 'OPTIONS']],
+  ['/auth/2fa/nfc/keys', ['GET', 'OPTIONS']],
+  ['/auth/2fa/nfc/remove', ['POST', 'OPTIONS']],
+  ['/auth/2fa/nfc/challenge', ['POST', 'OPTIONS']],
+  ['/auth/2fa/nfc/verify', ['POST', 'OPTIONS']],
+  ['/auth/2fa/nfc/parse-ndef', ['POST', 'OPTIONS']],
+  ['/auth/2fa/security/telemetry', ['GET', 'OPTIONS']],
+  ['/auth/2fa/security/risk', ['GET', 'OPTIONS']],
+  ['/auth/2fa/admin/audit-logs', ['GET', 'OPTIONS']],
+  ['/auth/2fa/admin/cleanup', ['POST', 'OPTIONS']],
+  ['/auth/2fa/admin/users', ['GET', 'OPTIONS']],
+  ['/auth/2fa/admin/revoke-token', ['POST', 'OPTIONS']],
+  ['/auth/2fa/admin/revoke-user', ['POST', 'OPTIONS']],
+]);
 
 /**
  * Fachada coordinadora de rutas REST `/auth/2fa/*` y `/health` delegando cada dominio
@@ -64,8 +100,8 @@ export class TwoFactorRoutes {
       anomalyService: this.anomalyService,
       maintenanceService: this.maintenanceService,
       recordSecurityEvent: (params) => this.recordSecurityEvent(params),
-      enforceRateLimit: (req, res, scope, userId, clientIp, endpoint) =>
-        this.enforceRateLimit(req, res, scope, userId, clientIp, endpoint),
+      enforceRateLimit: (req, res, scope, userId, clientIp, endpoint, limits) =>
+        this.enforceRateLimit(req, res, scope, userId, clientIp, endpoint, limits),
       hydrateUserBiometrics: (userId) => this.hydrateUserBiometrics(userId),
       hydrateUserNfcKeys: (userId) => this.hydrateUserNfcKeys(userId),
       prepareBiometricChallenge: (challengeId) => this.prepareBiometricChallenge(challengeId),
@@ -136,15 +172,16 @@ export class TwoFactorRoutes {
     scope: string,
     userId: string,
     clientIp: string,
-    endpoint: string
+    endpoint: string,
+    limits?: RateLimitOptions
   ): Promise<boolean> {
     const rateCheck = RateLimiter.checkRequestLimits({
       scope,
       userId,
       clientIp,
-      maxUserAttempts: 5,
-      maxIpAttempts: 30,
-      windowMs: 60000,
+      maxUserAttempts: limits?.maxUserAttempts ?? 5,
+      maxIpAttempts: limits?.maxIpAttempts ?? 30,
+      windowMs: limits?.windowMs ?? 60000,
     });
     if (rateCheck.allowed) {
       return true;
@@ -172,7 +209,19 @@ export class TwoFactorRoutes {
   }
 
   async handleRequest(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
-    const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+    let url: URL;
+    try {
+      url = new URL(req.url || '/', 'http://localhost');
+    } catch {
+      handleRouteError(
+        req,
+        res,
+        new HttpInputError(400, 'INVALID_INPUT', 'URL de petición inválida'),
+        'TwoFactorRoutes.handleRequest'
+      );
+      return true;
+    }
+
     const rawPathname = url.pathname;
     const pathname = rawPathname.length > 1 ? rawPathname.replace(/\/+$/, '') : rawPathname;
     const method = req.method || 'GET';
@@ -211,6 +260,17 @@ export class TwoFactorRoutes {
       } catch (err) {
         handleRouteError(req, res, err, 'GET /auth/2fa/validate-system');
       }
+      return true;
+    }
+
+    const allowedMethods = ALLOWED_METHODS_BY_PATH.get(pathname);
+    if (allowedMethods) {
+      res.setHeader('Allow', allowedMethods.join(', '));
+      sendJson(req, res, 405, {
+        success: false,
+        error: 'METHOD_NOT_ALLOWED',
+        message: `Método ${method} no permitido para ${pathname}`,
+      });
       return true;
     }
 

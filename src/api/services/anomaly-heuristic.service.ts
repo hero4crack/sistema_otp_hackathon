@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHmac } from 'node:crypto';
 
 export type AuthEventOutcome =
   | 'SUCCESS'
@@ -101,6 +101,7 @@ export class AnomalyHeuristicService {
   private cleanupTimer: ReturnType<typeof setInterval> | null = null;
 
   constructor(options: number | AnomalyHeuristicOptions = {}) {
+    AnomalyHeuristicService.getAuditHmacKey();
     if (typeof options === 'number') {
       this.windowMs = options;
       this.maxEvents = AnomalyHeuristicService.DEFAULT_MAX_EVENTS;
@@ -113,10 +114,34 @@ export class AnomalyHeuristicService {
   }
 
   /**
-   * Anonimiza identificadores (userId / IP) mediante hash SHA-256 truncado para auditoría segura.
+   * Valida al arranque que la clave HMAC de anonimización esté configurada fuera de entorno de pruebas.
+   */
+  static validateAuditHmacKey(): void {
+    AnomalyHeuristicService.getAuditHmacKey();
+  }
+
+  private static getAuditHmacKey(): string {
+    const envKey = process.env.AUDIT_LOG_HMAC_KEY?.trim();
+    if (envKey) {
+      return envKey;
+    }
+
+    const isTestEnv = process.env.NODE_ENV === 'test' || process.env.VITEST === 'true';
+    if (isTestEnv) {
+      return 'audit-hmac-test-key-local-only';
+    }
+
+    throw new Error(
+      'AUDIT_LOG_HMAC_KEY es obligatoria fuera de entorno de test para anonimizar identificadores de auditoría (genere localmente con: openssl rand -hex 32 o node -e "console.log(require(\'node:crypto\').randomBytes(32).toString(\'hex\'))")'
+    );
+  }
+
+  /**
+   * Anonimiza identificadores (userId / IP) mediante HMAC-SHA256 truncado con clave de entorno.
    */
   static anonymizeIdentifier(raw: string): string {
-    return createHash('sha256').update(raw.trim().toLowerCase()).digest('hex').slice(0, 12);
+    const key = AnomalyHeuristicService.getAuditHmacKey();
+    return createHmac('sha256', key).update(raw.trim().toLowerCase()).digest('hex').slice(0, 12);
   }
 
   /**

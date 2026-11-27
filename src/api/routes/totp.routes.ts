@@ -11,6 +11,7 @@ import {
   MAX_ISSUER_LENGTH,
   MAX_MEDIA_BODY_BYTES,
   MAX_USER_ID_LENGTH,
+  authorizeUserAccess,
   classifyNfcFailureOutcome,
   handleRouteError,
   normalizeNonEmptyString,
@@ -539,6 +540,18 @@ export async function handleTotpRoutes(
     try {
       const rawUserId = url.searchParams.get('userId');
       const userId = normalizeNonEmptyString(rawUserId, 'userId', MAX_USER_ID_LENGTH);
+
+      const clientIp = RateLimiter.extractClientIp(req);
+      if (
+        !(await ctx.enforceRateLimit(req, res, 'status', userId, clientIp, '/auth/2fa/status', {
+          maxUserAttempts: 15,
+          maxIpAttempts: 60,
+        }))
+      ) {
+        return true;
+      }
+
+      await authorizeUserAccess(req, ctx, userId);
 
       const record = await ctx.totpRepo.getUserTotp(userId);
       const backupCodes = await ctx.totpRepo.getBackupCodes(userId);

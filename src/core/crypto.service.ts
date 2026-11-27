@@ -213,4 +213,45 @@ export class CryptoService {
 
     return { plainCodes, hashedRecords };
   }
+
+  /**
+   * Genera un hash scrypt con salt aleatorio de 16 bytes para contraseñas de usuario.
+   * Formato: scrypt$<saltHex>$<hashHex>
+   */
+  static hashPassword(password: string): string {
+    if (!password || password.length < 6) {
+      throw new Error('La contraseña debe tener al menos 6 caracteres');
+    }
+    const saltBuf = randomBytes(this.BACKUP_SALT_BYTES);
+    const derived = scryptSync(password, saltBuf, 64, { N: 16384, r: 8, p: 1 });
+    try {
+      return `scrypt$${saltBuf.toString('hex')}$${derived.toString('hex')}`;
+    } finally {
+      saltBuf.fill(0);
+      derived.fill(0);
+    }
+  }
+
+  /**
+   * Verifica una contraseña contra su hash scrypt en tiempo constante.
+   */
+  static verifyPassword(password: string, storedHash: string): boolean {
+    if (!password || !storedHash) return false;
+    const parts = storedHash.split('$');
+    if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
+    const [, saltHex, expectedHex] = parts;
+    if (!/^[0-9a-fA-F]{32}$/.test(saltHex) || !/^[0-9a-fA-F]{128}$/.test(expectedHex)) {
+      return false;
+    }
+    const saltBuf = Buffer.from(saltHex, 'hex');
+    const expectedBuf = Buffer.from(expectedHex, 'hex');
+    const actualBuf = scryptSync(password, saltBuf, 64, { N: 16384, r: 8, p: 1 });
+    try {
+      return actualBuf.length === expectedBuf.length && timingSafeEqual(actualBuf, expectedBuf);
+    } finally {
+      saltBuf.fill(0);
+      expectedBuf.fill(0);
+      actualBuf.fill(0);
+    }
+  }
 }

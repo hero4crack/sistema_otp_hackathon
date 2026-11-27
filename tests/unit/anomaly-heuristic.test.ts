@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { createHash, createHmac } from 'node:crypto';
 import { AnomalyHeuristicService } from '../../src/api/services/anomaly-heuristic.service.js';
 
 describe('AnomalyHeuristicService — Detección Local de Anomalías (Soberana)', () => {
@@ -137,5 +138,45 @@ describe('AnomalyHeuristicService — Detección Local de Anomalías (Soberana)'
     expect(bounded.isAutoCleanupActive()).toBe(true);
     bounded.stopAutoCleanup();
     expect(bounded.isAutoCleanupActive()).toBe(false);
+  });
+
+  it('debe anonimizar con HMAC-SHA256 usando clave de entorno y fallar fuera de test sin AUDIT_LOG_HMAC_KEY', () => {
+    const prevNodeEnv = process.env.NODE_ENV;
+    const prevVitest = process.env.VITEST;
+    const prevHmacKey = process.env.AUDIT_LOG_HMAC_KEY;
+
+    try {
+      process.env.AUDIT_LOG_HMAC_KEY = 'clave-secreta-auditoria-2026';
+      const hmacHash = AnomalyHeuristicService.anonymizeIdentifier('Alice@Example.com');
+      const plainSha = createHash('sha256').update('alice@example.com').digest('hex').slice(0, 12);
+      const expectedHmac = createHmac('sha256', 'clave-secreta-auditoria-2026')
+        .update('alice@example.com')
+        .digest('hex')
+        .slice(0, 12);
+
+      expect(hmacHash).toBe(expectedHmac);
+      expect(hmacHash).not.toBe(plainSha);
+
+      process.env.AUDIT_LOG_HMAC_KEY = 'otra-clave-distinta-2026';
+      expect(AnomalyHeuristicService.anonymizeIdentifier('Alice@Example.com')).not.toBe(hmacHash);
+
+      delete process.env.AUDIT_LOG_HMAC_KEY;
+      delete process.env.VITEST;
+      process.env.NODE_ENV = 'production';
+      expect(() => AnomalyHeuristicService.validateAuditHmacKey()).toThrow(/AUDIT_LOG_HMAC_KEY/);
+      expect(() => AnomalyHeuristicService.anonymizeIdentifier('alice')).toThrow(
+        /AUDIT_LOG_HMAC_KEY/
+      );
+      expect(() => new AnomalyHeuristicService()).toThrow(/AUDIT_LOG_HMAC_KEY/);
+    } finally {
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNodeEnv;
+
+      if (prevVitest === undefined) delete process.env.VITEST;
+      else process.env.VITEST = prevVitest;
+
+      if (prevHmacKey === undefined) delete process.env.AUDIT_LOG_HMAC_KEY;
+      else process.env.AUDIT_LOG_HMAC_KEY = prevHmacKey;
+    }
   });
 });

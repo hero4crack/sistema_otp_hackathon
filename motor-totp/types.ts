@@ -70,6 +70,7 @@ export interface BiometricCredentialRecord {
   credentialId: string;
   publicKeyPem: string;
   type: 'fingerprint' | 'face' | 'webauthn' | 'platform';
+  signCount?: number;
   createdAt: string;
 }
 
@@ -96,9 +97,13 @@ export interface BiometricVerifyResult {
     | 'CHALLENGE_NOT_FOUND'
     | 'CHALLENGE_EXPIRED'
     | 'INVALID_BIOMETRIC_PROOF'
-    | 'USER_MISMATCH';
+    | 'USER_MISMATCH'
+    | 'RP_ID_MISMATCH'
+    | 'ORIGIN_MISMATCH'
+    | 'CLONE_DETECTED';
   verifiedAt?: string;
   credentialId?: string;
+  signCount?: number;
 }
 
 /**
@@ -192,6 +197,9 @@ export interface TotpVerifyResult {
     | 'CHALLENGE_EXPIRED'
     | 'INVALID_BIOMETRIC_PROOF'
     | 'USER_MISMATCH'
+    | 'RP_ID_MISMATCH'
+    | 'ORIGIN_MISMATCH'
+    | 'CLONE_DETECTED'
     | 'NFC_REQUIRED'
     | 'NFC_KEY_NOT_FOUND'
     | 'NFC_CLONE_DETECTED'
