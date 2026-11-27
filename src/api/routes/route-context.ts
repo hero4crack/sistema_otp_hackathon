@@ -494,6 +494,29 @@ export async function authorizeUserAccess(
     return;
   }
 
+  const rawCookie = req.headers.cookie;
+  if (typeof rawCookie === 'string' && rawCookie.includes('sid=')) {
+    const sidPart = rawCookie
+      .split(';')
+      .map((p) => p.trim())
+      .find((p) => p.startsWith('sid='));
+    const sessionId = sidPart ? decodeURIComponent(sidPart.slice(4)) : '';
+    if (sessionId) {
+      const session = await ctx.totpRepo.getSession(sessionId);
+      if (!session) {
+        throw new HttpInputError(401, 'UNAUTHORIZED', 'Sesión inválida o expirada');
+      }
+      if (session.cedula !== targetUserId) {
+        throw new HttpInputError(
+          403,
+          'USER_MISMATCH',
+          'La sesión no pertenece al usuario solicitado'
+        );
+      }
+      return;
+    }
+  }
+
   const isTestEnv = process.env.NODE_ENV === 'test' || process.env.VITEST === 'true';
   const requireUserAuth = process.env.REQUIRE_USER_AUTH === 'true';
   const hasServiceKeyConfigured = Boolean(process.env.INTERNAL_SERVICE_KEY?.trim());

@@ -3207,6 +3207,7 @@
           const regRes = await fetch('/auth/2fa/biometrics/register', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
             body: JSON.stringify({ userId: activeUserId, credentialId: credId, spkiBase64 })
           });
           const regJson = await regRes.json();
@@ -3217,6 +3218,7 @@
         const chRes = await fetch('/auth/2fa/biometrics/challenge', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
           body: JSON.stringify({ userId: activeUserId })
         });
         const chJson = await chRes.json();
@@ -3714,6 +3716,9 @@
         if (res.ok) {
           const data = await res.json();
           if (data.authenticated) {
+            if (activeUserId === 'usuario@soberania.gob.ve' && data.cedula) {
+              activeUserId = data.cedula;
+            }
             chip.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg> <span>${data.cedula}</span>`;
             chip.classList.remove('warn');
             chip.classList.add('ok');
@@ -3857,6 +3862,7 @@
         const regRes = await fetch('/auth/2fa/biometrics/register', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
           body: JSON.stringify({
             userId: cedula,
             credentialId: cred.id,
