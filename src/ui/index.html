@@ -1973,14 +1973,14 @@
             <label for="nfc-name">Identificador de la llave NFC</label>
             <input id="nfc-name" class="text-input" type="text" value="YubiKey 5 NFC Soberana" placeholder="Ej: YubiKey 5 NFC">
           </div>
-          <div style="display: flex; gap: 8px;">
-            <button class="btn btn-primary" style="flex:1;" onclick="registerNfcKey()">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-              Vincular NFC
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <button id="btn-nfc-receive" class="btn btn-primary" onclick="receiveNfcTag()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"></path><path d="m8 11 4 4 4-4"></path><path d="M5 20h14"></path></svg>
+              Recibir NFC
             </button>
-            <button class="btn btn-tonal" style="flex:1;" onclick="tapNfcKey()">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
-              Simular Tap (NFC)
+            <button id="btn-nfc-send" class="btn btn-tonal" onclick="sendNfcTag()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17V5"></path><path d="m8 9 4-4 4 4"></path><path d="M5 20h14"></path></svg>
+              Enviar NFC
             </button>
           </div>
           <div id="nfc-list" style="margin-top: 12px;"></div>
@@ -3340,57 +3340,127 @@
       `).join('');
     }
 
-    async function scanPhysicalNfcTag(isTap) {
-      if (!('NDEFReader' in window)) {
-        // Modo fallback para navegadores de escritorio sin Web NFC
-        const name = document.getElementById('nfc-name').value.trim() || 'YubiKey 5 NFC Soberana';
-        if (!isTap) {
-          const hex = () => Math.floor(Math.random() * 200 + 16).toString(16).toUpperCase();
-          const uid = `04:${hex()}:${hex()}:${hex()}:${hex()}:${hex()}`;
-          nfcKeys.push({ name, uid, counter: 1 });
-          renderNfcKeys();
-          showAlert('nfc-alert', 'success', `Llave "${name}" vinculada con éxito (UID: ${uid}).`);
-        } else {
-          if (nfcKeys.length === 0) registerNfcKey();
-          else {
-            nfcKeys[0].counter += 1;
-            renderNfcKeys();
-            showAlert('nfc-alert', 'success', `Toque NFC validado en ${nfcKeys[0].name}. Contador anti-clonación: ${nfcKeys[0].counter}.`);
-          }
+    function playNfcSuccessSound() {
+      try {
+        if (navigator.vibrate) navigator.vibrate([60, 40, 80]);
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const notes = [
+          { freq: 880, start: 0, dur: 0.11 },
+          { freq: 1318.5, start: 0.11, dur: 0.18 },
+        ];
+        for (const n of notes) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(n.freq, now + n.start);
+          gain.gain.setValueAtTime(0.001, now + n.start);
+          gain.gain.exponentialRampToValueAtTime(0.25, now + n.start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + n.start + n.dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + n.start);
+          osc.stop(now + n.start + n.dur + 0.02);
         }
+        setTimeout(() => ctx.close().catch(() => {}), 500);
+      } catch {
+        // Ignorar si el navegador bloquea audio sin gesto previo
+      }
+    }
+
+    async function receiveNfcTag() {
+      const name = document.getElementById('nfc-name').value.trim() || 'Llave NFC Soberana';
+      if (!('NDEFReader' in window)) {
+        const hex = () => Math.floor(Math.random() * 200 + 16).toString(16).toUpperCase();
+        const uid = `04:${hex()}:${hex()}:${hex()}:${hex()}:${hex()}`;
+        const existing = nfcKeys[0];
+        if (existing) {
+          existing.counter += 1;
+          showAlert('nfc-alert', 'success', `📥 NFC recibido (simulado) en ${existing.name}. Contador: ${existing.counter}.`);
+        } else {
+          nfcKeys.push({ name, uid, counter: 1 });
+          showAlert('nfc-alert', 'success', `📥 NFC recibido y vinculado: "${name}" (UID: ${uid}).`);
+        }
+        playNfcSuccessSound();
+        renderNfcKeys();
         return;
       }
 
       try {
-        const name = document.getElementById('nfc-name').value.trim() || 'Llave NFC Soberana';
         const ndef = new NDEFReader();
-        showAlert('nfc-alert', 'warning', 'Acerca tu llave física NFC a la antena del teléfono...');
+        showAlert('nfc-alert', 'warning', '📡 Modo Receptor activo: acerca la etiqueta o dispositivo NFC...');
         await ndef.scan();
         ndef.onreading = (event) => {
-          const uid = (event.serialNumber || '').toUpperCase();
-          if (!uid) {
-            showAlert('nfc-alert', 'danger', 'La etiqueta NFC no reportó un UID válido.');
-            return;
+          const uid = (event.serialNumber || '').toUpperCase() || `NFC-${Date.now().toString(16).toUpperCase()}`;
+          let receivedText = '';
+          if (event.message && Array.isArray(event.message.records)) {
+            for (const record of event.message.records) {
+              if (record.recordType === 'text' && record.data) {
+                const decoder = new TextDecoder(record.encoding || 'utf-8');
+                receivedText = decoder.decode(record.data);
+                break;
+              }
+            }
           }
-          const existing = nfcKeys.find(k => k.uid === uid);
+          playNfcSuccessSound();
+          const existing = nfcKeys.find((k) => k.uid === uid);
           if (existing) {
             existing.counter += 1;
-            showAlert('nfc-alert', 'success', `Lectura NFC real (${uid}). Contador: ${existing.counter}.`);
-          } else if (!isTap) {
-            nfcKeys.push({ name, uid, counter: 1 });
-            showAlert('nfc-alert', 'success', `Llave NFC real vinculada (UID: ${uid}).`);
+            showAlert(
+              'nfc-alert',
+              'success',
+              `📥 NFC conectado y recibido (UID: ${uid}, Contador: ${existing.counter})${receivedText ? ` — Datos: ${receivedText}` : ''}`
+            );
           } else {
-            showAlert('nfc-alert', 'danger', `La llave NFC (${uid}) no está registrada.`);
+            nfcKeys.push({ name, uid, counter: 1 });
+            showAlert(
+              'nfc-alert',
+              'success',
+              `📥 NFC recibido y vinculado (UID: ${uid})${receivedText ? ` — Datos: ${receivedText}` : ''}`
+            );
           }
           renderNfcKeys();
         };
+        ndef.onreadingerror = () => {
+          showAlert('nfc-alert', 'danger', 'No se pudo leer la etiqueta NFC. Intenta acercarla nuevamente.');
+        };
       } catch (err) {
-        showAlert('nfc-alert', 'danger', `Error leyendo NFC: ${err.message}`);
+        showAlert('nfc-alert', 'danger', `Error en receptor NFC: ${err.message}`);
       }
     }
 
-    function registerNfcKey() { return scanPhysicalNfcTag(false); }
-    function tapNfcKey() { return scanPhysicalNfcTag(true); }
+    async function sendNfcTag() {
+      const name = document.getElementById('nfc-name').value.trim() || 'Llave NFC Soberana';
+      const payload = JSON.stringify({
+        app: 'Soberania2FA',
+        userId: activeUserId,
+        keyName: name,
+        ts: Date.now(),
+      });
+
+      if (!('NDEFReader' in window)) {
+        playNfcSuccessSound();
+        showAlert('nfc-alert', 'success', `📤 Datos NFC enviados (simulado) para ${activeUserId} (${name}).`);
+        return;
+      }
+
+      try {
+        const ndef = new NDEFReader();
+        showAlert('nfc-alert', 'warning', '📤 Modo Emisor activo: acerca el teléfono o etiqueta NFC destino para enviar...');
+        await ndef.write({
+          records: [{ recordType: 'text', data: payload }],
+        });
+        playNfcSuccessSound();
+        showAlert('nfc-alert', 'success', `📤 ¡Conexión NFC exitosa! Datos enviados para ${activeUserId}.`);
+      } catch (err) {
+        showAlert('nfc-alert', 'danger', `Error enviando NFC: ${err.message}`);
+      }
+    }
+
+    function registerNfcKey() { return receiveNfcTag(); }
+    function tapNfcKey() { return sendNfcTag(); }
 
     // ===================== OTP 6 CASILLAS INTERACTIVAS =====================
     function initOtpInputs() {
