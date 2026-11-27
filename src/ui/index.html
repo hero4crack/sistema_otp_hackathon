@@ -1137,14 +1137,24 @@
 
         <!-- Modo C: Escanear imagen QR o captura con OCR -->
         <div id="add-mode-scan" style="display:none;">
-          <div class="form-group">
-            <label for="scan-file">Sube una imagen con código QR o texto de recuperación (OCR)</label>
-            <input id="scan-file" class="text-input" type="file" accept="image/*">
-          </div>
           <div style="display:flex; gap:8px; margin-bottom:12px;">
-            <button class="btn btn-primary" style="flex:1;" onclick="runQrScan()">📷 Escanear QR</button>
+            <button id="btn-open-camera" class="btn btn-primary" style="flex:1;" onclick="startCameraScan()">📷 Escanear QR</button>
             <button class="btn btn-tonal" style="flex:1;" onclick="runOcrScan()">📝 Extraer por OCR</button>
           </div>
+
+          <div id="camera-container" style="display:none; position:relative; border-radius:14px; overflow:hidden; margin-bottom:12px; background:#000; border:2px solid var(--primary);">
+            <video id="scan-video" autoplay playsinline muted style="width:100%; max-height:260px; object-fit:cover; display:block;"></video>
+            <div style="position:absolute; inset:18%; border:2px dashed rgba(255,255,255,0.85); border-radius:12px; pointer-events:none; box-shadow:0 0 0 9999px rgba(0,0,0,0.28);"></div>
+            <div id="camera-status" style="position:absolute; bottom:8px; left:8px; right:8px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <span style="background:rgba(0,0,0,0.65); color:#fff; font-size:11.5px; padding:4px 10px; border-radius:999px;">🎯 Enfocando QR / OCR automáticamente...</span>
+              <button class="btn btn-outline btn-sm" style="background:rgba(255,255,255,0.92);" onclick="stopCameraScan()">Cerrar</button>
+            </div>
+          </div>
+
+          <input id="scan-file" type="file" accept="image/*" style="display:none;" onchange="onScanFileSelected()">
+          <button id="scan-file-btn" class="btn btn-outline btn-block" onclick="document.getElementById('scan-file').click()">
+            📁 Subir archivo (QR / OCR)
+          </button>
           <div id="scan-alert" class="alert-box"></div>
         </div>
 
@@ -1413,11 +1423,17 @@
       document.getElementById('add-sheet').classList.add('open');
     }
 
+    let cameraStream = null;
+    let cameraScanTimer = null;
+    let cameraBusy = false;
+
     function closeAddSheet() {
+      stopCameraScan();
       document.getElementById('add-sheet').classList.remove('open');
     }
 
     function setAddMode(mode) {
+      if (mode !== 'scan') stopCameraScan();
       document.getElementById('add-mode-setup').style.display = mode === 'setup' ? 'block' : 'none';
       document.getElementById('add-mode-scan').style.display = mode === 'scan' ? 'block' : 'none';
       document.getElementById('add-mode-uri').style.display = mode === 'uri' ? 'block' : 'none';
@@ -1426,16 +1442,222 @@
       document.getElementById('mode-btn-uri').className = mode === 'uri' ? 'btn btn-tonal btn-sm' : 'btn btn-outline btn-sm';
     }
 
+    function stopCameraScan() {
+      if (cameraScanTimer) {
+        clearInterval(cameraScanTimer);
+        cameraScanTimer = null;
+      }
+      cameraBusy = false;
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+        cameraStream = null;
+      }
+      const video = document.getElementById('scan-video');
+      if (video) video.srcObject = null;
+      const box = document.getElementById('camera-container');
+      if (box) box.style.display = 'none';
+    }
+
+    async function startCameraScan() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return showAlert('scan-alert', 'danger', '❌ Tu navegador no soporta acceso a cámara. Usa "Subir archivo (QR / OCR)".');
+      }
+
+      try {
+        // Verificar si el dispositivo (teléfono o PC) tiene cámara real disponible
+        if (navigator.mediaDevices.enumerateDevices) {
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          const hasCamera = devices.some(d => d.kind === 'videoinput');
+          if (!hasCamera) {
+            return showAlert('scan-alert', 'warning', '⚠️ No se detectó cámara en este equipo. Usa "Subir archivo (QR / OCR)".');
+          }
+        }
+
+        stopCameraScan();
+        const constraints = isPhoneEnvironment
+          ? { video: { facingMode: { ideal: 'environment' } }, audio: false }
+          : { video: true, audio: false };
+
+        cameraStream = await navigator.mediaDevices.getUserMedia(constraints);
+        const video = document.getElementById('scan-video');
+        video.srcObject = cameraStream;
+        await video.play();
+        document.getElementById('camera-container').style.display = 'block';
+        showAlert('scan-alert', 'warning', '🎯 Cámara activa: enfocando código QR o clave OCR automáticamente...');
+
+        let tick = 0;
+        const canvas = document.createElement('canvas');
+        const barcodeDetector = ('BarcodeDetector' in window)
+          ? new BarcodeDetector({ formats: ['qr_code'] })
+          : null;
+
+        cameraScanTimer = setInterval(async () => {
+          if (cameraBusy || !cameraStream || video.readyState < 2) return;
+          cameraBusy = true;
+          tick++;
+
+          try {
+            // 1. Detección rápida nativa con BarcodeDetector si existe
+            if (barcodeDetector) {
+              const codes = await barcodeDetector.detect(video);
+              if (codes && codes.length > 0 && codes[0].rawValue) {
+                const raw = codes[0].rawValue.trim();
+                if (raw.toLowerCase().startsWith('otpauth://')) {
+                  const parsed = parseOtpAuthUri(raw);
+                  stopCameraScan();
+                  accounts.unshift(parsed);
+                  updateTimersAndAccounts();
+                  closeAddSheet();
+                  showToast(`QR enfocado: ${parsed.issuer}`);
+                  return;
+                }
+              }
+            }
+
+            // 2. Capturar frame PNG para motor-totp (/scan-qr y cada 3 ciclos /scan-ocr)
+            canvas.width = video.videoWidth || 640;
+            canvas.height = video.videoHeight || 480;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const framePng = canvas.toDataURL('image/png');
+
+            const qrRes = await fetch('/auth/2fa/scan-qr', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ imageDataUrl: framePng })
+            });
+            const qrData = await qrRes.json();
+            if (qrData.found && qrData.parsedUri) {
+              stopCameraScan();
+              accounts.unshift(qrData.parsedUri);
+              updateTimersAndAccounts();
+              closeAddSheet();
+              showToast(`QR escaneado: ${qrData.parsedUri.issuer}`);
+              return;
+            }
+
+            // Cada ~3 intentos verificar OCR automático en cámara
+            if (tick % 3 === 0) {
+              const ocrRes = await fetch('/auth/2fa/scan-ocr', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ imageDataUrl: framePng })
+              });
+              const ocrData = await ocrRes.json();
+              if (ocrData.found) {
+                if (ocrData.otpUris && ocrData.otpUris.length > 0) {
+                  stopCameraScan();
+                  accounts.unshift(ocrData.otpUris[0]);
+                  updateTimersAndAccounts();
+                  closeAddSheet();
+                  showToast(`OCR capturado: ${ocrData.otpUris[0].issuer}`);
+                  return;
+                }
+                if (ocrData.base32Secrets && ocrData.base32Secrets.length > 0) {
+                  stopCameraScan();
+                  setAddMode('uri');
+                  document.getElementById('manual-secret').value = ocrData.base32Secrets[0];
+                  showToast('Secreto Base32 capturado por OCR');
+                  return;
+                }
+              }
+            }
+          } catch {
+            // Ignorar errores puntuales de frame mientras enfoca
+          } finally {
+            cameraBusy = false;
+          }
+        }, 650);
+      } catch (err) {
+        stopCameraScan();
+        showAlert('scan-alert', 'danger', `❌ No se pudo acceder a la cámara: ${err.message}`);
+      }
+    }
+
+    async function onScanFileSelected() {
+      const fileInput = document.getElementById('scan-file');
+      const btn = document.getElementById('scan-file-btn');
+      const file = fileInput.files && fileInput.files[0];
+      if (btn) {
+        btn.textContent = file ? `📁 Archivo: ${file.name}` : '📁 Subir archivo (QR / OCR)';
+      }
+      if (!file) return;
+
+      try {
+        showAlert('scan-alert', 'warning', '⏳ Leyendo archivo: analizando código QR y texto OCR automáticamente...');
+        const imageDataUrl = await fileToPngDataUrl(file);
+
+        // 1. Intentar leer QR automáticamente
+        const qrRes = await fetch('/auth/2fa/scan-qr', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ imageDataUrl })
+        });
+        const qrData = await qrRes.json();
+        if (qrData.found && qrData.parsedUri) {
+          accounts.unshift(qrData.parsedUri);
+          updateTimersAndAccounts();
+          closeAddSheet();
+          showToast(`QR leído automáticamente: ${qrData.parsedUri.issuer}`);
+          return;
+        }
+
+        // 2. Si no es QR, ejecutar OCR automáticamente
+        const ocrRes = await fetch('/auth/2fa/scan-ocr', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ imageDataUrl })
+        });
+        const ocrData = await ocrRes.json();
+        if (ocrData.found) {
+          if (ocrData.otpUris && ocrData.otpUris.length > 0) {
+            accounts.unshift(ocrData.otpUris[0]);
+            updateTimersAndAccounts();
+            closeAddSheet();
+            showToast(`URI leída por OCR: ${ocrData.otpUris[0].issuer}`);
+            return;
+          }
+          if (ocrData.base32Secrets && ocrData.base32Secrets.length > 0) {
+            setAddMode('uri');
+            document.getElementById('manual-secret').value = ocrData.base32Secrets[0];
+            showToast('Secreto Base32 extraído por OCR');
+            return;
+          }
+          showAlert('scan-alert', 'success', `✅ OCR completado. Códigos de respaldo detectados: ${ocrData.backupCodes.length}`);
+        } else {
+          showAlert('scan-alert', 'danger', '❌ No se detectó código QR ni claves 2FA por OCR en la imagen.');
+        }
+      } catch (err) {
+        showAlert('scan-alert', 'danger', `❌ Error procesando imagen: ${err.message}`);
+      }
+    }
+
+    function fileToPngDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('No se pudo leer la imagen'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Formato de imagen inválido'));
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.naturalWidth || img.width;
+            canvas.height = img.naturalHeight || img.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            resolve(canvas.toDataURL('image/png'));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
     function readSelectedImageAsDataUrl() {
       const fileInput = document.getElementById('scan-file');
       const file = fileInput.files && fileInput.files[0];
       if (!file) return Promise.reject(new Error('Selecciona una imagen primero'));
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(new Error('No se pudo leer la imagen'));
-        reader.readAsDataURL(file);
-      });
+      return fileToPngDataUrl(file);
     }
 
     async function runQrScan() {
