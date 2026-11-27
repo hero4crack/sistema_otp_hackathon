@@ -3651,13 +3651,10 @@
             <div style="width:140px; height:180px; border:2.5px dashed rgba(255,255,255,0.85); border-radius:50%; box-shadow:0 0 0 9999px rgba(0,0,0,0.38);"></div>
           </div>
           <div id="faceid-camera-hint" style="position:absolute; bottom:8px; left:8px; right:8px; text-align:center; font-size:12px; color:#fff; background:rgba(0,0,0,0.6); padding:4px 8px; border-radius:8px;">
-            Centra tu rostro dentro del óvalo
+            Centra tu rostro dentro del óvalo — lectura automática...
           </div>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-          <button id="btn-faceid-capture" type="button" class="auth-btn" style="margin-bottom:0;" onclick="captureAndSubmitFaceId()">Capturar Rostro</button>
-          <button type="button" class="auth-btn auth-btn-secondary" style="margin-bottom:0;" onclick="stopFaceIdCamera()">Cancelar</button>
-        </div>
+        <button type="button" class="auth-btn auth-btn-secondary" style="margin-bottom:0;" onclick="stopFaceIdCamera()">Cancelar</button>
       </div>
 
       <div id="auth-modal-feedback" class="auth-feedback"></div>
@@ -3985,10 +3982,19 @@
     }
 
     let faceIdStream = null;
+    let faceIdScanTimer = null;
+    let faceIdBusy = false;
+    let faceIdAttempts = 0;
     let faceIdMode = 'login';
     let faceIdCedula = '';
 
     function stopFaceIdCamera() {
+      if (faceIdScanTimer) {
+        clearInterval(faceIdScanTimer);
+        faceIdScanTimer = null;
+      }
+      faceIdBusy = false;
+      faceIdAttempts = 0;
       if (faceIdStream) {
         faceIdStream.getTracks().forEach((t) => t.stop());
         faceIdStream = null;
@@ -4017,6 +4023,7 @@
       stopFaceIdCamera();
       faceIdMode = mode;
       faceIdCedula = cedula;
+      faceIdAttempts = 0;
 
       try {
         faceIdStream = await navigator.mediaDevices.getUserMedia({
@@ -4030,10 +4037,18 @@
         if (hint) {
           hint.textContent =
             mode === 'register'
-              ? `Registrando Face ID para ${cedula} — centra tu rostro`
-              : `Verificando Face ID para ${cedula} — centra tu rostro`;
+              ? `Registrando Face ID para ${cedula} — mirando al óvalo...`
+              : `Escaneando rostro para ${cedula} — mirando al óvalo...`;
         }
         document.getElementById('faceid-camera-panel').style.display = 'block';
+
+        // Esperar 700ms para estabilizar exposición de la cámara y escanear automáticamente
+        setTimeout(() => {
+          if (!faceIdStream) return;
+          faceIdScanTimer = setInterval(() => {
+            void autoScanAndSubmitFaceId();
+          }, 500);
+        }, 700);
       } catch (err) {
         stopFaceIdCamera();
         setAuthFeedback(false, `No se pudo abrir la cámara frontal: ${err.message || err.name || 'Permiso denegado'}`);
@@ -4059,7 +4074,10 @@
         try {
           const detector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 });
           const faces = await detector.detect(fullCanvas);
-          if (faces && faces.length > 0 && faces[0].boundingBox) {
+          if (!faces || faces.length === 0) {
+            return null;
+          }
+          if (faces[0].boundingBox) {
             const b = faces[0].boundingBox;
             sx = Math.max(0, Math.floor(b.x));
             sy = Math.max(0, Math.floor(b.y));
@@ -4067,7 +4085,7 @@
             sh = Math.min(vh - sy, Math.floor(b.height));
           }
         } catch {
-          // Usar recorte central del óvalo
+          // Usar recorte central del óvalo si FaceDetector no está habilitado
         }
       }
 
@@ -4090,23 +4108,33 @@
       let varSum = 0;
       for (const g of gray) varSum += (g - mean) * (g - mean);
       const stdDev = Math.sqrt(varSum / gray.length);
-      if (mean < 20 || mean > 240 || stdDev < 12) {
-        throw new Error('Imagen demasiado oscura o cámara cubierta. Ubícate con buena luz.');
+      if (mean < 22 || mean > 238 || stdDev < 14) {
+        return null;
       }
 
       return gray.map((g) => Number(((g - mean) / stdDev).toFixed(3)));
     }
 
-    async function captureAndSubmitFaceId() {
+    async function autoScanAndSubmitFaceId() {
+      if (faceIdBusy || !faceIdStream) return;
       const video = document.getElementById('faceid-video');
-      const btn = document.getElementById('btn-faceid-capture');
-      if (!video || video.readyState < 2) {
-        return setAuthFeedback(false, 'Esperando señal de la cámara...');
-      }
-      btn.disabled = true;
-      btn.textContent = 'Procesando...';
+      if (!video || video.readyState < 2) return;
+
+      faceIdBusy = true;
+      const hint = document.getElementById('faceid-camera-hint');
       try {
         const descriptor = await extractFaceDescriptor(video);
+        if (!descriptor) {
+          if (hint) hint.textContent = 'Ubica tu rostro en el óvalo con buena iluminación...';
+          return;
+        }
+
+        faceIdAttempts += 1;
+        if (hint) {
+          hint.textContent =
+            faceIdMode === 'register' ? 'Guardando rostro...' : 'Verificando rostro...';
+        }
+
         const endpoint = faceIdMode === 'register' ? '/auth/face/register' : '/auth/face/login';
         const res = await fetch(endpoint, {
           method: 'POST',
@@ -4115,22 +4143,32 @@
           body: JSON.stringify({ cedula: faceIdCedula, descriptor }),
         });
         const json = await res.json().catch(() => ({}));
-        if (!res.ok || !json.success) {
-          return setAuthFeedback(false, json.message || json.error || `Error Face ID (${res.status})`);
+
+        if (res.ok && json.success) {
+          stopFaceIdCamera();
+          if (faceIdMode === 'register') {
+            setAuthFeedback(true, `✅ Face ID registrado automáticamente para ${faceIdCedula}.`);
+          } else {
+            setAuthFeedback(true, `✅ Sesión iniciada con Face ID para ${json.cedula}`);
+            await refreshAuthSession();
+            closeAuthModal();
+          }
+          return;
         }
+
+        // Si el rostro aún no coincide, reintentar automáticamente unos ciclos mientras se acomoda
+        if (json.error === 'FACE_MISMATCH' && faceIdAttempts < 8) {
+          if (hint) hint.textContent = `Alineando rostro... (intento ${faceIdAttempts}/8)`;
+          return;
+        }
+
         stopFaceIdCamera();
-        if (faceIdMode === 'register') {
-          setAuthFeedback(true, `✅ Face ID registrado con cámara para ${faceIdCedula}.`);
-        } else {
-          setAuthFeedback(true, `✅ Sesión iniciada con Face ID para ${json.cedula}`);
-          await refreshAuthSession();
-          closeAuthModal();
-        }
+        setAuthFeedback(false, json.message || json.error || `Error Face ID (${res.status})`);
       } catch (err) {
+        stopFaceIdCamera();
         setAuthFeedback(false, err.message || 'Error procesando rostro');
       } finally {
-        btn.disabled = false;
-        btn.textContent = 'Capturar Rostro';
+        faceIdBusy = false;
       }
     }
 
