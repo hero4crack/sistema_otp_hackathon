@@ -3045,7 +3045,10 @@
         });
         const json = await res.json();
         if (!json.success || !json.data) {
-          return showToast(json.error || 'Error al generar clave criptográfica');
+          if (res.status === 409 && json.error === 'TOTP_ALREADY_ENABLED') {
+            return showToast('Este usuario ya tiene 2FA activo. Usa otro identificador o verifica tu código en Verificar.');
+          }
+          return showToast(json.message || json.error || 'Error al generar clave criptográfica');
         }
 
         lastOtpauthUrl = json.data.otpauthUrl;
@@ -3895,7 +3898,7 @@
           if (data.authenticated) {
             if (activeUserId === 'usuario@soberania.gob.ve' && data.cedula) {
               activeUserId = data.cedula;
-              const userIdInput = document.getElementById('userId');
+              const userIdInput = document.getElementById('setup-userId');
               if (userIdInput && userIdInput.value.trim() === 'usuario@soberania.gob.ve') {
                 userIdInput.value = data.cedula;
               }
