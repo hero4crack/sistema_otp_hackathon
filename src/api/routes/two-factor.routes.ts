@@ -71,6 +71,45 @@ export class TwoFactorRoutes {
         return;
       }
 
+      // En entornos serverless (ej. Vercel), req.body puede venir pre-parseado y el stream ya consumido
+      const preParsedBody = (req as IncomingMessage & { body?: unknown }).body;
+      if (preParsedBody !== undefined) {
+        if (typeof preParsedBody === 'string' || Buffer.isBuffer(preParsedBody)) {
+          const raw = (Buffer.isBuffer(preParsedBody) ? preParsedBody.toString('utf8') : preParsedBody).trim();
+          if (Buffer.byteLength(raw, 'utf8') > maxBytes) {
+            reject(
+              new HttpInputError(
+                413,
+                'PAYLOAD_TOO_LARGE',
+                `El cuerpo de la petición excede el máximo permitido (${maxBytes} bytes)`
+              )
+            );
+            return;
+          }
+          if (!raw) {
+            resolve({} as T);
+            return;
+          }
+          try {
+            const parsed = JSON.parse(raw);
+            if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+              reject(new HttpInputError(400, 'INVALID_JSON', 'Se esperaba un objeto JSON válido'));
+              return;
+            }
+            resolve(parsed as T);
+          } catch {
+            reject(new HttpInputError(400, 'INVALID_JSON', 'JSON malformado en el cuerpo de la petición'));
+          }
+          return;
+        }
+        if (preParsedBody === null || typeof preParsedBody !== 'object' || Array.isArray(preParsedBody)) {
+          reject(new HttpInputError(400, 'INVALID_JSON', 'Se esperaba un objeto JSON válido'));
+          return;
+        }
+        resolve(preParsedBody as T);
+        return;
+      }
+
       let totalBytes = 0;
       const chunks: Buffer[] = [];
       let aborted = false;

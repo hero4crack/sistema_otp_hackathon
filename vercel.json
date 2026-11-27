@@ -1,0 +1,25 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build && mkdir -p public/assets && cp src/ui/index.html src/ui/api-key.html public/ && cp -r src/ui/assets/. public/assets/",
+  "outputDirectory": "public",
+  "cleanUrls": true,
+  "functions": {
+    "api/index.ts": {
+      "includeFiles": "src/db/schema.sql",
+      "maxDuration": 30
+    }
+  },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    }
+  ],
+  "rewrites": [
+    { "source": "/auth/2fa/(.*)", "destination": "/api/index" }
+  ]
+}

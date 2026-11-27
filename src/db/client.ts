@@ -10,7 +10,14 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 export function getDatabaseUrl(): string {
-  return process.env.TURSO_DATABASE_URL || 'file:./data/totp.db';
+  if (process.env.TURSO_DATABASE_URL) {
+    return process.env.TURSO_DATABASE_URL;
+  }
+  // En Vercel el sistema de archivos del proyecto es de solo lectura; usar /tmp como fallback efímero
+  if (process.env.VERCEL) {
+    return 'file:/tmp/totp.db';
+  }
+  return 'file:./data/totp.db';
 }
 
 export function getDbClient(customUrl?: string, customAuthToken?: string): Client {
@@ -67,8 +74,12 @@ export async function initializeDatabase(client?: Client): Promise<Client> {
     // Los pragmas no aplican en conexiones HTTP remotas a Turso
   }
 
-  const schemaPath = join(__dirname, 'schema.sql');
-  if (existsSync(schemaPath)) {
+  const schemaCandidates = [
+    join(__dirname, 'schema.sql'),
+    join(process.cwd(), 'src', 'db', 'schema.sql'),
+  ];
+  const schemaPath = schemaCandidates.find((candidate) => existsSync(candidate));
+  if (schemaPath) {
     const rawSql = readFileSync(schemaPath, 'utf-8');
     const cleanSql = rawSql.replace(/--.*$/gm, '');
     const statements = cleanSql

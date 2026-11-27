@@ -11,6 +11,6 @@
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true
   },
-  "include": ["src/**/*", "motor-totp/**/*"],
+  "include": ["src/**/*", "motor-totp/**/*", "api/**/*"],
   "exclude": ["node_modules", "dist", "tests"]
 }
