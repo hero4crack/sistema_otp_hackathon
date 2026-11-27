@@ -1989,7 +1989,7 @@
       </section>
 
       <!-- ================= PESTAÑA 3: VERIFICAR 2FA / ANTI-REPLAY / RESPALDO ================= -->
-      <section id="tab-verificar" class="tab-panel">
+      <section id="tab-verificar" class="tab-panel" style="padding-bottom: 96px;">
         <div class="subcard">
           <div class="section-title"><span>1. Confirmar Activación 2FA</span></div>
           <p class="section-desc">Confirma el primer código de 6 dígitos generado para activar el factor en el servidor.</p>
@@ -3613,7 +3613,11 @@
         const json = await res.json();
         if (json.success) {
           lastVerifiedToken = token;
-          showAlert('activate-alert', 'success', '2FA activado correctamente.');
+          showAlert(
+            'activate-alert',
+            'success',
+            '2FA activado correctamente. Este código quedó consumido por anti-replay; espera el siguiente código de 30s para "Verificar Token".'
+          );
         } else {
           showAlert('activate-alert', 'danger', json.reason || json.message || json.error || 'Token inválido');
         }
@@ -3641,7 +3645,11 @@
         } else {
           const reason = json.reason || json.message || json.error || 'Token inválido';
           const type = reason === 'REPLAY_DETECTED' ? 'warning' : 'danger';
-          showAlert('verify-alert', type, `Rechazado: ${reason}`);
+          const detail =
+            reason === 'REPLAY_DETECTED'
+              ? 'REPLAY_DETECTED: este código ya fue usado (en activación o validación previa). Espera el siguiente código de 30s.'
+              : reason;
+          showAlert('verify-alert', type, `Rechazado: ${detail}`);
         }
       } catch (err) {
         showAlert('verify-alert', 'danger', 'Error de comunicación con el servidor');
