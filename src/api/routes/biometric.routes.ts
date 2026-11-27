@@ -1,3 +1,4 @@
+import type { IncomingMessage } from 'node:http';
 import { RateLimiter } from '../middleware/rate-limit.middleware.js';
 import {
   ALLOWED_BIOMETRIC_TYPES,
@@ -14,6 +15,24 @@ import {
   type RouteContext,
   type RouteRequestInfo,
 } from './route-context.js';
+
+function resolveRequestRpId(req: IncomingMessage, fallbackRpId: string): string {
+  const envRpId = process.env.WEBAUTHN_RP_ID?.trim();
+  if (envRpId) return envRpId;
+  if (fallbackRpId && fallbackRpId !== 'localhost') return fallbackRpId;
+
+  const forwardedHost = req.headers['x-forwarded-host'];
+  const rawHost =
+    (Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost) || req.headers.host;
+  if (typeof rawHost === 'string' && rawHost.trim()) {
+    const firstHost = rawHost.split(',')[0].trim();
+    const hostname = firstHost.replace(/:\d+$/, '').toLowerCase();
+    if (hostname && /^[a-z0-9.-]+$/.test(hostname)) {
+      return hostname === '127.0.0.1' ? 'localhost' : hostname;
+    }
+  }
+  return fallbackRpId || 'localhost';
+}
 
 /**
  * Manejador de dominio para biometría de plataforma y aserciones WebAuthn.
@@ -51,6 +70,7 @@ export async function handleBiometricRoutes(
 
       const ttlMs = parseOptionalTtlMs(body.ttlMs);
       const challenge = ctx.engine.createBiometricChallenge(userId, ttlMs);
+      challenge.rpId = resolveRequestRpId(req, challenge.rpId);
       await ctx.totpRepo.saveBiometricChallenge(challenge);
 
       sendJson(req, res, 200, {
@@ -234,6 +254,7 @@ export async function handleBiometricRoutes(
 
       const ttlMs = parseOptionalTtlMs(body.ttlMs);
       const challenge = ctx.engine.createBiometricChallenge(userId, ttlMs);
+      challenge.rpId = resolveRequestRpId(req, challenge.rpId);
       await ctx.totpRepo.saveBiometricChallenge(challenge);
       sendJson(req, res, 200, { success: true, challenge });
     } catch (err) {

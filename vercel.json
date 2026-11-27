@@ -20,6 +20,7 @@
     }
   ],
   "rewrites": [
-    { "source": "/auth/2fa/(.*)", "destination": "/api/index" }
+    { "source": "/auth/(.*)", "destination": "/api/index" },
+    { "source": "/health", "destination": "/api/index" }
   ]
 }

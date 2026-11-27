@@ -3675,14 +3675,14 @@
     function openAuthModal() {
       setAuthFeedback(true, '');
       document.getElementById('auth-modal-overlay').classList.add('open');
-      const allowMobileBio = isMobileDevice() && Boolean(window.PublicKeyCredential);
+      const allowWebAuthn = Boolean(window.PublicKeyCredential);
       const webauthnBtn = document.getElementById('btn-webauthn-login');
       if (webauthnBtn) {
-        webauthnBtn.style.display = allowMobileBio ? 'block' : 'none';
+        webauthnBtn.style.display = allowWebAuthn ? 'block' : 'none';
       }
       const regPasskeyBtn = document.getElementById('btn-register-passkey');
       if (regPasskeyBtn) {
-        regPasskeyBtn.style.display = allowMobileBio ? 'block' : 'none';
+        regPasskeyBtn.style.display = allowWebAuthn ? 'block' : 'none';
       }
     }
 
@@ -3724,8 +3724,7 @@
             if (closeBtn) closeBtn.style.display = 'inline-flex';
             const regPasskeyBtn = document.getElementById('btn-register-passkey');
             if (regPasskeyBtn) {
-              regPasskeyBtn.style.display =
-                isMobileDevice() && Boolean(window.PublicKeyCredential) ? 'block' : 'none';
+              regPasskeyBtn.style.display = Boolean(window.PublicKeyCredential) ? 'block' : 'none';
             }
             return data.cedula;
           }
@@ -3816,20 +3815,23 @@
       if (!window.PublicKeyCredential) {
         return setAuthFeedback(false, 'WebAuthn no está soportado en este navegador.');
       }
-      const cedula = document.getElementById('auth-session-cedula').textContent.trim();
+      const cedula = document.getElementById('auth-session-cedula').textContent.trim().toUpperCase();
       try {
         const chRes = await fetch('/auth/2fa/biometrics/challenge', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ userId: cedula }),
         });
-        const chJson = await chRes.json();
+        const chJson = await chRes.json().catch(() => ({}));
+        if (!chRes.ok || !chJson.success || !chJson.challenge) {
+          return setAuthFeedback(false, chJson.message || chJson.error || `Error al solicitar reto (${chRes.status})`);
+        }
         const ch = chJson.challenge;
 
         const cred = await navigator.credentials.create({
           publicKey: {
             challenge: base64UrlToUint8Array(ch.nonce),
-            rp: { name: 'Soberanía 2FA', id: ch.rpId },
+            rp: { name: 'Soberanía 2FA', id: ch.rpId || window.location.hostname },
             user: {
               id: new TextEncoder().encode(cedula),
               name: cedula,
@@ -3875,7 +3877,10 @@
 
     async function loginWithWebAuthn() {
       setAuthFeedback(true, '');
-      const cedula = document.getElementById('login-cedula').value.trim();
+      if (!window.PublicKeyCredential) {
+        return setAuthFeedback(false, 'WebAuthn no está soportado en este navegador.');
+      }
+      const cedula = document.getElementById('login-cedula').value.trim().toUpperCase();
       if (!cedula) {
         return setAuthFeedback(false, 'Ingresa tu cédula para identificar tu credencial biométrica.');
       }
@@ -3885,14 +3890,17 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ userId: cedula }),
         });
-        const chJson = await chRes.json();
+        const chJson = await chRes.json().catch(() => ({}));
+        if (!chRes.ok || !chJson.success || !chJson.challenge) {
+          return setAuthFeedback(false, chJson.message || chJson.error || `Error al solicitar reto (${chRes.status})`);
+        }
         const ch = chJson.challenge;
         const storedCredId = localStorage.getItem(`webauthn_cred_${cedula}`);
 
         const assertion = await navigator.credentials.get({
           publicKey: {
             challenge: base64UrlToUint8Array(ch.nonce),
-            rpId: ch.rpId,
+            rpId: ch.rpId || window.location.hostname,
             userVerification: 'required',
             allowCredentials: storedCredId
               ? [{ type: 'public-key', id: base64UrlToUint8Array(storedCredId) }]
