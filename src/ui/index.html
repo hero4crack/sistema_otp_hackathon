@@ -3599,8 +3599,16 @@
 
         <form id="form-auth-login" onsubmit="submitCedulaLogin(event)">
           <div class="auth-field">
-            <label for="login-cedula">Cédula</label>
-            <input id="login-cedula" type="text" placeholder="Ej. V-12345678" autocomplete="username" required>
+            <label for="login-cedula">Documento (Cédula / RIF)</label>
+            <div style="display:grid; grid-template-columns:86px 1fr; gap:8px;">
+              <select id="login-doc-type" aria-label="Tipo de documento" style="width:100%; padding:10px 8px; border-radius:10px; border:1px solid var(--border); background:var(--surface-subtle); color:var(--text); font-size:14px; font-weight:600;">
+                <option value="V-" selected>V-</option>
+                <option value="J-">J-</option>
+                <option value="E-">E-</option>
+                <option value="G-">G-</option>
+              </select>
+              <input id="login-cedula" type="text" inputmode="numeric" pattern="[0-9]{5,12}" placeholder="12345678" autocomplete="username" oninput="syncDocInput('login-doc-type', this)" required>
+            </div>
           </div>
           <div class="auth-field">
             <label for="login-password">Contraseña</label>
@@ -3629,8 +3637,16 @@
         <div id="form-auth-register" style="display:none;">
           <form id="form-register-simple" onsubmit="submitSimpleRegister(event)">
             <div class="auth-field">
-              <label for="reg-cedula">Cédula</label>
-              <input id="reg-cedula" type="text" placeholder="Ej. V-12345678" autocomplete="username" required>
+              <label for="reg-cedula">Documento (Cédula / RIF)</label>
+              <div style="display:grid; grid-template-columns:86px 1fr; gap:8px;">
+                <select id="reg-doc-type" aria-label="Tipo de documento" style="width:100%; padding:10px 8px; border-radius:10px; border:1px solid var(--border); background:var(--surface-subtle); color:var(--text); font-size:14px; font-weight:600;">
+                  <option value="V-" selected>V-</option>
+                  <option value="J-">J-</option>
+                  <option value="E-">E-</option>
+                  <option value="G-">G-</option>
+                </select>
+                <input id="reg-cedula" type="text" inputmode="numeric" pattern="[0-9]{5,12}" placeholder="12345678" autocomplete="username" oninput="syncDocInput('reg-doc-type', this)" required>
+              </div>
             </div>
             <div class="auth-field">
               <label for="reg-password">Contraseña (mín. 6 caracteres)</label>
@@ -3791,10 +3807,31 @@
       return null;
     }
 
+    function syncDocInput(selectId, inputEl) {
+      if (!inputEl) return;
+      const raw = inputEl.value.toUpperCase().replace(/\s+/g, '');
+      const prefixMatch = raw.match(/^([VJEG])-?(.*)$/);
+      if (prefixMatch) {
+        const sel = document.getElementById(selectId);
+        if (sel) sel.value = `${prefixMatch[1]}-`;
+        inputEl.value = prefixMatch[2].replace(/\D/g, '').slice(0, 12);
+      } else {
+        inputEl.value = raw.replace(/\D/g, '').slice(0, 12);
+      }
+    }
+
+    function getFormattedDocument(selectId, inputId) {
+      const sel = document.getElementById(selectId);
+      const input = document.getElementById(inputId);
+      const prefix = sel ? sel.value : 'V-';
+      const digits = input ? input.value.replace(/\D/g, '') : '';
+      return digits ? `${prefix}${digits}` : '';
+    }
+
     async function submitSimpleRegister(e) {
       e.preventDefault();
       setAuthFeedback(true, '');
-      const cedula = document.getElementById('reg-cedula').value.trim();
+      const cedula = getFormattedDocument('reg-doc-type', 'reg-cedula');
       const password = document.getElementById('reg-password').value;
       try {
         const res = await fetch('/auth/register', {
@@ -3818,7 +3855,7 @@
     async function submitCedulaLogin(e) {
       e.preventDefault();
       setAuthFeedback(true, '');
-      const cedula = document.getElementById('login-cedula').value.trim();
+      const cedula = getFormattedDocument('login-doc-type', 'login-cedula');
       const password = document.getElementById('login-password').value;
       try {
         const res = await fetch('/auth/login', {
@@ -3829,7 +3866,8 @@
         });
         const json = await res.json();
         if (res.status === 404 && json.error === 'USER_NOT_FOUND') {
-          document.getElementById('reg-cedula').value = cedula;
+          document.getElementById('reg-doc-type').value = document.getElementById('login-doc-type').value;
+          document.getElementById('reg-cedula').value = document.getElementById('login-cedula').value;
           document.getElementById('reg-password').value = password;
           setAuthMode('register');
           setAuthFeedback(
@@ -3925,7 +3963,7 @@
       }
       const isFace = bioKind === 'face';
       const label = isFace ? 'Face ID' : 'Huella dactilar';
-      const cedula = document.getElementById('login-cedula').value.trim().toUpperCase();
+      const cedula = getFormattedDocument('login-doc-type', 'login-cedula');
       if (!cedula) {
         return setAuthFeedback(false, 'Ingresa tu cédula para identificar tu credencial biométrica.');
       }
@@ -4014,7 +4052,7 @@
       if (mode === 'register') {
         cedula = document.getElementById('auth-session-cedula').textContent.trim().toUpperCase();
       } else {
-        cedula = document.getElementById('login-cedula').value.trim().toUpperCase();
+        cedula = getFormattedDocument('login-doc-type', 'login-cedula');
       }
       if (!cedula) {
         return setAuthFeedback(false, 'Ingresa tu cédula para usar Face ID con cámara.');

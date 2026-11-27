@@ -78,14 +78,15 @@ const PENDING_REGISTRATION_TTL_MS = 10 * 60 * 1000;
 function normalizeCedula(raw: unknown): string {
   const value = normalizeNonEmptyString(raw, 'cedula', MAX_USER_ID_LENGTH).toUpperCase();
   const cleaned = value.replace(/\s+/g, '');
-  if (!/^(?:[VEPG]-?)?\d{5,12}$/.test(cleaned)) {
+  const match = cleaned.match(/^([VJEG])-?(\d{5,12})$/);
+  if (!match) {
     throw new HttpInputError(
       400,
       'INVALID_CEDULA',
-      'La cédula debe tener un formato válido (ej. V-12345678 o 12345678)'
+      'El documento debe tener el formato V-12345678, J-12345678, E-12345678 o G-12345678'
     );
   }
-  return cleaned;
+  return `${match[1]}-${match[2]}`;
 }
 
 function parseCookies(req: IncomingMessage): Record<string, string> {
