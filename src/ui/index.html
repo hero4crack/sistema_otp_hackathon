@@ -3615,7 +3615,7 @@
           lastVerifiedToken = token;
           showAlert('activate-alert', 'success', '2FA activado correctamente.');
         } else {
-          showAlert('activate-alert', 'danger', json.reason || 'Token inválido');
+          showAlert('activate-alert', 'danger', json.reason || json.message || json.error || 'Token inválido');
         }
       } catch (err) {
         showAlert('activate-alert', 'danger', 'Error de comunicación con el servidor');
@@ -3639,8 +3639,9 @@
           lastVerifiedToken = token;
           showAlert('verify-alert', 'success', 'Acceso autorizado (RFC 6238 + Biometría OK).');
         } else {
-          const type = json.reason === 'REPLAY_DETECTED' ? 'warning' : 'danger';
-          showAlert('verify-alert', type, `Rechazado: ${json.reason}`);
+          const reason = json.reason || json.message || json.error || 'Token inválido';
+          const type = reason === 'REPLAY_DETECTED' ? 'warning' : 'danger';
+          showAlert('verify-alert', type, `Rechazado: ${reason}`);
         }
       } catch (err) {
         showAlert('verify-alert', 'danger', 'Error de comunicación con el servidor');
@@ -3664,7 +3665,7 @@
         });
         const json = await res.json();
         if (json.valid) showAlert('backup-alert', 'success', 'Código de emergencia canjeado exitosamente.');
-        else showAlert('backup-alert', 'danger', json.reason);
+        else showAlert('backup-alert', 'danger', json.reason || json.message || json.error || 'Código inválido');
       } catch (err) {
         showAlert('backup-alert', 'danger', 'Error de comunicación con el servidor');
       }
