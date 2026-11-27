@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { NfcKeyManager } from '../../../motor-totp/index.js';
 import { RateLimiter } from '../middleware/rate-limit.middleware.js';
 import {
@@ -321,6 +322,93 @@ export async function handleNfcRoutes(
           message: err instanceof Error ? err.message : String(err),
         });
       }
+    }
+    return true;
+  }
+
+  // 24. POST /auth/2fa/nfc/relay/send (Emisor NFC instantáneo entre dispositivos)
+  if (pathname === '/auth/2fa/nfc/relay/send' && method === 'POST') {
+    try {
+      const body = await parseJsonBody<{ userId?: unknown; keyName?: unknown }>(req);
+      const userId = normalizeNonEmptyString(body.userId, 'userId', MAX_USER_ID_LENGTH);
+      const keyName =
+        typeof body.keyName === 'string' && body.keyName.trim()
+          ? body.keyName.trim().slice(0, 64)
+          : 'Llave NFC Soberana';
+      const now = Date.now();
+      const relayId = randomBytes(8).toString('hex');
+      const uidBytes = randomBytes(6);
+      const uid = Array.from(uidBytes, (b) => b.toString(16).padStart(2, '0').toUpperCase()).join(':');
+
+      await ctx.totpRepo.saveNfcChallenge({
+        challengeId: 'nfc_relay_active',
+        userId,
+        nonce: JSON.stringify({ relayId, keyName, uid, ts: now }),
+        allowCredentialIds: ['relay'],
+        transports: ['nfc'],
+        userVerification: 'pending' as 'required',
+        createdAt: now,
+        expiresAt: now + 25_000,
+      });
+
+      sendJson(req, res, 200, { success: true, relayId, uid });
+    } catch (err) {
+      handleRouteError(req, res, err, 'POST /auth/2fa/nfc/relay/send');
+    }
+    return true;
+  }
+
+  // 25. GET /auth/2fa/nfc/relay/poll (Receptor NFC instantáneo)
+  if (pathname === '/auth/2fa/nfc/relay/poll' && method === 'GET') {
+    try {
+      const ch = await ctx.totpRepo.peekNfcChallenge('nfc_relay_active');
+      if (!ch || Date.now() > ch.expiresAt || (ch.userVerification as string) !== 'pending') {
+        sendJson(req, res, 200, { success: true, matched: false });
+        return true;
+      }
+
+      const payload = JSON.parse(ch.nonce) as {
+        relayId: string;
+        keyName: string;
+        uid: string;
+        ts: number;
+      };
+
+      await ctx.totpRepo.saveNfcChallenge({
+        ...ch,
+        userVerification: 'claimed' as 'required',
+      });
+
+      sendJson(req, res, 200, {
+        success: true,
+        matched: true,
+        senderUserId: ch.userId,
+        keyName: payload.keyName,
+        uid: payload.uid,
+        relayId: payload.relayId,
+      });
+    } catch (err) {
+      handleRouteError(req, res, err, 'GET /auth/2fa/nfc/relay/poll');
+    }
+    return true;
+  }
+
+  // 26. GET /auth/2fa/nfc/relay/status (Confirmación al emisor)
+  if (pathname === '/auth/2fa/nfc/relay/status' && method === 'GET') {
+    try {
+      const relayId = url.searchParams.get('relayId') || '';
+      const ch = await ctx.totpRepo.peekNfcChallenge('nfc_relay_active');
+      if (!ch || Date.now() > ch.expiresAt) {
+        sendJson(req, res, 200, { success: true, claimed: false });
+        return true;
+      }
+      const payload = JSON.parse(ch.nonce) as { relayId: string };
+      const claimed =
+        (ch.userVerification as string) === 'claimed' &&
+        (!relayId || payload.relayId === relayId);
+      sendJson(req, res, 200, { success: true, claimed });
+    } catch (err) {
+      handleRouteError(req, res, err, 'GET /auth/2fa/nfc/relay/status');
     }
     return true;
   }

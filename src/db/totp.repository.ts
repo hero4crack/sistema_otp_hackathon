@@ -669,6 +669,30 @@ export class TotpRepository {
     );
   }
 
+  async peekNfcChallenge(challengeId: string): Promise<NfcChallenge | null> {
+    const result = await this.withBusyRetry(() =>
+      this.db.execute({
+        sql: `SELECT challenge_id, user_id, nonce, allow_credential_ids, transports, user_verification, created_at, expires_at
+              FROM nfc_challenges
+              WHERE challenge_id = ?
+              LIMIT 1`,
+        args: [challengeId],
+      })
+    );
+    if (result.rows.length === 0) return null;
+    const row = result.rows[0];
+    return {
+      challengeId: String(row.challenge_id),
+      userId: String(row.user_id),
+      nonce: String(row.nonce),
+      allowCredentialIds: JSON.parse(String(row.allow_credential_ids)) as string[],
+      transports: JSON.parse(String(row.transports)) as NfcChallenge['transports'],
+      userVerification: String(row.user_verification) as NfcChallenge['userVerification'],
+      createdAt: Number(row.created_at),
+      expiresAt: Number(row.expires_at),
+    };
+  }
+
   async consumeNfcChallenge(challengeId: string): Promise<NfcChallenge | null> {
     return this.withWriteTransaction(async (tx) => {
       const result = await tx.execute({

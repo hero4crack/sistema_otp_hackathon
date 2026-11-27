@@ -3370,68 +3370,88 @@
       }
     }
 
-    async function receiveNfcTag() {
-      const name = document.getElementById('nfc-name').value.trim() || 'Llave NFC Soberana';
-      if (!('NDEFReader' in window)) {
-        const hex = () => Math.floor(Math.random() * 200 + 16).toString(16).toUpperCase();
-        const uid = `04:${hex()}:${hex()}:${hex()}:${hex()}:${hex()}`;
-        const existing = nfcKeys[0];
-        if (existing) {
-          existing.counter += 1;
-          showAlert('nfc-alert', 'success', `📥 NFC recibido (simulado) en ${existing.name}. Contador: ${existing.counter}.`);
-        } else {
-          nfcKeys.push({ name, uid, counter: 1 });
-          showAlert('nfc-alert', 'success', `📥 NFC recibido y vinculado: "${name}" (UID: ${uid}).`);
-        }
-        playNfcSuccessSound();
-        renderNfcKeys();
-        return;
-      }
+    let nfcPollTimer = null;
 
-      try {
-        const ndef = new NDEFReader();
-        showAlert('nfc-alert', 'warning', '📡 Modo Receptor activo: acerca la etiqueta o dispositivo NFC...');
-        await ndef.scan();
-        ndef.onreading = (event) => {
-          const uid = (event.serialNumber || '').toUpperCase() || `NFC-${Date.now().toString(16).toUpperCase()}`;
-          let receivedText = '';
-          if (event.message && Array.isArray(event.message.records)) {
-            for (const record of event.message.records) {
-              if (record.recordType === 'text' && record.data) {
-                const decoder = new TextDecoder(record.encoding || 'utf-8');
-                receivedText = decoder.decode(record.data);
-                break;
-              }
-            }
-          }
-          playNfcSuccessSound();
-          const existing = nfcKeys.find((k) => k.uid === uid);
-          if (existing) {
-            existing.counter += 1;
-            showAlert(
-              'nfc-alert',
-              'success',
-              `📥 NFC conectado y recibido (UID: ${uid}, Contador: ${existing.counter})${receivedText ? ` — Datos: ${receivedText}` : ''}`
-            );
-          } else {
-            nfcKeys.push({ name, uid, counter: 1 });
-            showAlert(
-              'nfc-alert',
-              'success',
-              `📥 NFC recibido y vinculado (UID: ${uid})${receivedText ? ` — Datos: ${receivedText}` : ''}`
-            );
-          }
-          renderNfcKeys();
-        };
-        ndef.onreadingerror = () => {
-          showAlert('nfc-alert', 'danger', 'No se pudo leer la etiqueta NFC. Intenta acercarla nuevamente.');
-        };
-      } catch (err) {
-        showAlert('nfc-alert', 'danger', `Error en receptor NFC: ${err.message}`);
+    function stopNfcTimers() {
+      if (nfcPollTimer) {
+        clearInterval(nfcPollTimer);
+        nfcPollTimer = null;
       }
     }
 
+    async function receiveNfcTag() {
+      stopNfcTimers();
+      const name = document.getElementById('nfc-name').value.trim() || 'Llave NFC Soberana';
+      showAlert('nfc-alert', 'warning', '📡 Modo Receptor NFC activo: esperando señal del emisor o etiqueta...');
+
+      // 1. Escucha física Web NFC (para tarjetas/tags pasivos)
+      if ('NDEFReader' in window) {
+        try {
+          const ndef = new NDEFReader();
+          await ndef.scan();
+          ndef.onreading = (event) => {
+            stopNfcTimers();
+            const uid = (event.serialNumber || '').toUpperCase() || `NFC-${Date.now().toString(16).toUpperCase()}`;
+            let receivedText = '';
+            if (event.message && Array.isArray(event.message.records)) {
+              for (const record of event.message.records) {
+                if (record.recordType === 'text' && record.data) {
+                  const decoder = new TextDecoder(record.encoding || 'utf-8');
+                  receivedText = decoder.decode(record.data);
+                  break;
+                }
+              }
+            }
+            playNfcSuccessSound();
+            const existing = nfcKeys.find((k) => k.uid === uid);
+            if (existing) {
+              existing.counter += 1;
+              showAlert('nfc-alert', 'success', `📥 NFC conectado (UID: ${uid}, Contador: ${existing.counter})${receivedText ? ` — ${receivedText}` : ''}`);
+            } else {
+              nfcKeys.push({ name, uid, counter: 1 });
+              showAlert('nfc-alert', 'success', `📥 NFC recibido y vinculado (UID: ${uid})${receivedText ? ` — ${receivedText}` : ''}`);
+            }
+            renderNfcKeys();
+          };
+        } catch {
+          // Continuar con enlace automático entre teléfonos
+        }
+      }
+
+      // 2. Enlace automático instantáneo teléfono-a-teléfono
+      let ticks = 0;
+      nfcPollTimer = setInterval(async () => {
+        ticks += 1;
+        if (ticks > 45) {
+          stopNfcTimers();
+          showAlert('nfc-alert', 'warning', 'Tiempo de espera NFC agotado. Toca Recibir NFC para reintentar.');
+          return;
+        }
+        try {
+          const res = await fetch('/auth/2fa/nfc/relay/poll');
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.matched) {
+            stopNfcTimers();
+            playNfcSuccessSound();
+            const uid = data.uid;
+            const label = `${data.keyName || name} (${data.senderUserId})`;
+            const existing = nfcKeys.find((k) => k.uid === uid);
+            if (existing) {
+              existing.counter += 1;
+            } else {
+              nfcKeys.push({ name: label, uid, counter: 1 });
+            }
+            renderNfcKeys();
+            showAlert('nfc-alert', 'success', `📥 ¡NFC conectado al instante! Recibido de ${data.senderUserId} (UID: ${uid}).`);
+          }
+        } catch {
+          // Reintentar en el siguiente ciclo
+        }
+      }, 600);
+    }
+
     async function sendNfcTag() {
+      stopNfcTimers();
       const name = document.getElementById('nfc-name').value.trim() || 'Llave NFC Soberana';
       const payload = JSON.stringify({
         app: 'Soberania2FA',
@@ -3440,20 +3460,51 @@
         ts: Date.now(),
       });
 
-      if (!('NDEFReader' in window)) {
-        playNfcSuccessSound();
-        showAlert('nfc-alert', 'success', `📤 Datos NFC enviados (simulado) para ${activeUserId} (${name}).`);
-        return;
-      }
+      showAlert('nfc-alert', 'warning', '📤 Modo Emisor NFC activo: conectando con el receptor...');
 
       try {
-        const ndef = new NDEFReader();
-        showAlert('nfc-alert', 'warning', '📤 Modo Emisor activo: acerca el teléfono o etiqueta NFC destino para enviar...');
-        await ndef.write({
-          records: [{ recordType: 'text', data: payload }],
+        const sendRes = await fetch('/auth/2fa/nfc/relay/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: activeUserId, keyName: name }),
         });
-        playNfcSuccessSound();
-        showAlert('nfc-alert', 'success', `📤 ¡Conexión NFC exitosa! Datos enviados para ${activeUserId}.`);
+        const sendJson = await sendRes.json().catch(() => ({}));
+        const relayId = sendJson.relayId || '';
+
+        // Escritura física Web NFC en paralelo si hay una etiqueta pasiva
+        if ('NDEFReader' in window) {
+          const ndef = new NDEFReader();
+          ndef.write({ records: [{ recordType: 'text', data: payload }] })
+            .then(() => {
+              stopNfcTimers();
+              playNfcSuccessSound();
+              showAlert('nfc-alert', 'success', `📤 ¡Etiqueta NFC escrita con éxito para ${activeUserId}!`);
+            })
+            .catch(() => {
+              // Ignorar si no hay tag pasivo; el relay teléfono-a-teléfono sigue activo
+            });
+        }
+
+        let ticks = 0;
+        nfcPollTimer = setInterval(async () => {
+          ticks += 1;
+          if (ticks > 45) {
+            stopNfcTimers();
+            showAlert('nfc-alert', 'warning', 'No se detectó receptor NFC. Asegúrate de pulsar Recibir NFC en el otro teléfono.');
+            return;
+          }
+          try {
+            const stRes = await fetch(`/auth/2fa/nfc/relay/status?relayId=${encodeURIComponent(relayId)}`);
+            const stJson = await stRes.json().catch(() => ({}));
+            if (stRes.ok && stJson.claimed) {
+              stopNfcTimers();
+              playNfcSuccessSound();
+              showAlert('nfc-alert', 'success', `📤 ¡Conexión NFC exitosa! Datos recibidos por el otro dispositivo.`);
+            }
+          } catch {
+            // Reintentar
+          }
+        }, 600);
       } catch (err) {
         showAlert('nfc-alert', 'danger', `Error enviando NFC: ${err.message}`);
       }
