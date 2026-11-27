@@ -29,7 +29,7 @@ const AUTH_PATHS = new Set([
 ]);
 
 const FACE_DESCRIPTOR_LENGTH = 576;
-const FACE_MATCH_THRESHOLD = 0.82;
+const FACE_MATCH_THRESHOLD = 0.72;
 
 function parseFaceDescriptor(raw: unknown): number[] {
   if (!Array.isArray(raw) || raw.length !== FACE_DESCRIPTOR_LENGTH) {
@@ -679,7 +679,7 @@ export async function handleAuthRoutes(
       }
 
       const creds = await ctx.totpRepo.getBiometricCredentials(cedula);
-      const faceCred = creds.find((c) => c.credentialId === 'face_camera_v1' || c.type === 'face');
+      const faceCred = creds.find((c) => c.credentialId === 'face_camera_v1');
       if (!faceCred) {
         sendJson(req, res, 404, {
           success: false,
