@@ -10,8 +10,16 @@ let dbInstance: Client | null = null;
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
+const DEFAULT_TURSO_URL = 'libsql://soberania-herrejose.aws-ap-northeast-1.turso.io';
+
 export function getDatabaseUrl(): string {
-  return process.env.TURSO_DATABASE_URL || 'file:./data/totp.db';
+  if (process.env.TURSO_DATABASE_URL) {
+    return process.env.TURSO_DATABASE_URL;
+  }
+  if (process.env.KEY_TURSO && process.env.VITEST !== 'true') {
+    return DEFAULT_TURSO_URL;
+  }
+  return 'file:./data/totp.db';
 }
 
 /**
@@ -51,7 +59,8 @@ export function getDbClient(customUrl?: string, customAuthToken?: string): Clien
   }
 
   const url = customUrl || getDatabaseUrl();
-  const authToken = customAuthToken || process.env.TURSO_AUTH_TOKEN || undefined;
+  const authToken =
+    customAuthToken || process.env.KEY_TURSO || process.env.TURSO_AUTH_TOKEN || undefined;
 
   // Si es un archivo local relativo, asegurar que el directorio exista
   if (url.startsWith('file:')) {
@@ -111,6 +120,22 @@ export async function initializeDatabase(client?: Client): Promise<Client> {
     }
   }
 
+  // Migraciones seguras para bases de datos SQLite existentes antes de crear índices
+  const preIndexMigrations = [
+    `ALTER TABLE users ADD COLUMN institution_id TEXT NOT NULL DEFAULT 'inst_default'`,
+    `ALTER TABLE users ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1`,
+    `ALTER TABLE sessions ADD COLUMN institution_id TEXT NOT NULL DEFAULT 'inst_default'`,
+    `ALTER TABLE sessions ADD COLUMN auth_method TEXT NOT NULL DEFAULT 'totp'`,
+    `ALTER TABLE biometric_credentials ADD COLUMN sign_count INTEGER NOT NULL DEFAULT 0`,
+  ];
+  for (const migration of preIndexMigrations) {
+    try {
+      await db.execute(migration);
+    } catch {
+      // La tabla aún no existe o la columna ya existe
+    }
+  }
+
   const schemaPath = join(__dirname, 'schema.sql');
   if (existsSync(schemaPath)) {
     const rawSql = readFileSync(schemaPath, 'utf-8');
@@ -134,15 +159,6 @@ export async function initializeDatabase(client?: Client): Promise<Client> {
           throw err;
         }
       }
-    }
-
-    // Migración segura para bases de datos existentes sin columna sign_count
-    try {
-      await db.execute(
-        'ALTER TABLE biometric_credentials ADD COLUMN sign_count INTEGER NOT NULL DEFAULT 0'
-      );
-    } catch {
-      // La columna ya existe
     }
   }
 
