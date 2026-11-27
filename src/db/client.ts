@@ -19,6 +19,9 @@ export function getDatabaseUrl(): string {
   if (process.env.KEY_TURSO && process.env.VITEST !== 'true') {
     return DEFAULT_TURSO_URL;
   }
+  if (process.env.VERCEL) {
+    return 'file:/tmp/totp.db';
+  }
   return 'file:./data/totp.db';
 }
 
@@ -34,6 +37,9 @@ export function createIsolatedMemoryClient(): Client {
 
 export function isMysqlEnabled(): boolean {
   if (process.env.VITEST === 'true' && process.env.TEST_MYSQL !== 'true') {
+    return false;
+  }
+  if (process.env.KEY_TURSO || process.env.TURSO_DATABASE_URL?.trim().toLowerCase().startsWith('libsql://')) {
     return false;
   }
   const driver = process.env.DB_DRIVER?.trim().toLowerCase();
@@ -105,22 +111,38 @@ export async function initializeDatabase(client?: Client): Promise<Client> {
     return db;
   }
 
-  // Optimización de concurrencia, integridad referencial y tolerancia a locks para SQLite local
-  const pragmas = [
-    'PRAGMA journal_mode = WAL',
-    'PRAGMA synchronous = NORMAL',
-    'PRAGMA busy_timeout = 5000',
-    'PRAGMA foreign_keys = ON',
-  ];
-  for (const pragma of pragmas) {
+  const dbUrl = getDatabaseUrl();
+  const isRemoteLibsql =
+    !client && (dbUrl.startsWith('libsql://') || dbUrl.startsWith('https://'));
+
+  if (isRemoteLibsql) {
+    // Verificación rápida en 1-2 consultas para evitar recrear tablas en cada cold start de Vercel
     try {
-      await db.execute(pragma);
+      await db.execute('SELECT 1 FROM institutions LIMIT 1');
+      await db.execute('SELECT institution_id, is_active FROM users LIMIT 1');
+      await db.execute('SELECT institution_id, auth_method FROM sessions LIMIT 1');
+      return db;
     } catch {
-      // Los pragmas locales no aplican en conexiones HTTP remotas a Turso
+      // Continuar con inicialización/migración del esquema en Turso
+    }
+  } else {
+    // Optimización de concurrencia, integridad referencial y tolerancia a locks para SQLite local
+    const pragmas = [
+      'PRAGMA journal_mode = WAL',
+      'PRAGMA synchronous = NORMAL',
+      'PRAGMA busy_timeout = 5000',
+      'PRAGMA foreign_keys = ON',
+    ];
+    for (const pragma of pragmas) {
+      try {
+        await db.execute(pragma);
+      } catch {
+        // Los pragmas locales no aplican en conexiones HTTP remotas a Turso
+      }
     }
   }
 
-  // Migraciones seguras para bases de datos SQLite existentes antes de crear índices
+  // Migraciones seguras para bases de datos SQLite/Turso existentes antes de crear índices
   const preIndexMigrations = [
     `ALTER TABLE users ADD COLUMN institution_id TEXT NOT NULL DEFAULT 'inst_default'`,
     `ALTER TABLE users ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1`,
@@ -136,7 +158,9 @@ export async function initializeDatabase(client?: Client): Promise<Client> {
     }
   }
 
-  const schemaPath = join(__dirname, 'schema.sql');
+  const localSchemaPath = join(__dirname, 'schema.sql');
+  const cwdSchemaPath = join(process.cwd(), 'src/db/schema.sql');
+  const schemaPath = existsSync(localSchemaPath) ? localSchemaPath : cwdSchemaPath;
   if (existsSync(schemaPath)) {
     const rawSql = readFileSync(schemaPath, 'utf-8');
     const cleanSql = rawSql.replace(/--.*$/gm, '');
@@ -145,18 +169,22 @@ export async function initializeDatabase(client?: Client): Promise<Client> {
       .map((st) => st.trim())
       .filter((st) => st.length > 0);
 
-    for (const statement of statements) {
-      for (let attempt = 0; attempt < 6; attempt++) {
-        try {
-          await db.execute(statement);
-          break;
-        } catch (err) {
-          const msg = err instanceof Error ? err.message : String(err);
-          if (msg.includes('SQLITE_BUSY') && attempt < 5) {
-            await new Promise((resolve) => setTimeout(resolve, 30 * (attempt + 1)));
-            continue;
+    if (isRemoteLibsql) {
+      await db.batch(statements, 'write');
+    } else {
+      for (const statement of statements) {
+        for (let attempt = 0; attempt < 6; attempt++) {
+          try {
+            await db.execute(statement);
+            break;
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
+            if (msg.includes('SQLITE_BUSY') && attempt < 5) {
+              await new Promise((resolve) => setTimeout(resolve, 30 * (attempt + 1)));
+              continue;
+            }
+            throw err;
           }
-          throw err;
         }
       }
     }
