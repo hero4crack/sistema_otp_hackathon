@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 420" width="100%" height="100%">
+  <defs>
+    <!-- Gradientes para las franjas ondeantes y sombras 3D idénticas a la imagen -->
+    <linearGradient id="yellowGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFB347"/>
+      <stop offset="25%" stop-color="#FFCC00"/>
+      <stop offset="60%" stop-color="#FFD700"/>
+      <stop offset="100%" stop-color="#FFA500"/>
+    </linearGradient>
+
+    <linearGradient id="blueGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2D5C88"/>
+      <stop offset="40%" stop-color="#00247D"/>
+      <stop offset="70%" stop-color="#001B5E"/>
+      <stop offset="100%" stop-color="#0A183D"/>
+    </linearGradient>
+
+    <linearGradient id="redGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#A52A4A"/>
+      <stop offset="35%" stop-color="#CF142B"/>
+      <stop offset="75%" stop-color="#B8001F"/>
+      <stop offset="100%" stop-color="#670010"/>
+    </linearGradient>
+
+    <!-- Filtro de sombra suave para profundidad -->
+    <filter id="softShadow" x="-10%" y="-10%" width="125%" height="135%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#000000" flood-opacity="0.16"/>
+    </filter>
+
+    <!-- Estrella de cinco puntas reutilizable -->
+    <g id="star">
+      <polygon points="0,-4.8 1.4,-1.5 4.9,-1.5 2.1,0.6 3.1,4.0 0,2.0 -3.1,4.0 -2.1,0.6 -4.9,-1.5 -1.4,-1.5" fill="#FFFFFF"/>
+    </g>
+  </defs>
+
+  <!-- Franja 1: Amarilla Ondulada -->
+  <path d="M 80,140 
+           C 140,165 220,130 310,105 
+           C 370,88 410,110 425,120 
+           L 418,175 
+           C 365,155 295,145 220,175 
+           C 150,200 100,185 80,185 
+           Z" 
+        fill="url(#yellowGrad)" 
+        filter="url(#softShadow)"/>
+
+  <!-- Franja 2: Azul Ondulada con Arco Central -->
+  <path d="M 86,180 
+           C 135,190 200,175 270,148 
+           C 345,118 395,145 435,165 
+           L 426,225 
+           C 385,200 330,175 255,210 
+           C 185,240 120,230 85,225 
+           Z" 
+        fill="url(#blueGrad)" 
+        filter="url(#softShadow)"/>
+
+  <!-- 8 Estrellas Blancas en Arco sobre la franja azul -->
+  <!-- Coordenadas calculadas en arco parabólico sobre el centro ondeante -->
+  <g transform="translate(0, 0)">
+    <use href="#star" x="202" y="194" />
+    <use href="#star" x="217" y="181" />
+    <use href="#star" x="236" y="171" />
+    <use href="#star" x="257" y="165" />
+    <use href="#star" x="279" y="163" />
+    <use href="#star" x="300" y="168" />
+    <use href="#star" x="319" y="177" />
+    <use href="#star" x="334" y="189" />
+  </g>
+
+  <!-- Franja 3: Roja Ondulada -->
+  <path d="M 98,225 
+           C 145,232 210,215 280,188 
+           C 350,162 405,188 444,208 
+           L 435,270 
+           C 390,245 330,222 250,258 
+           C 180,288 125,275 95,268 
+           Z" 
+        fill="url(#redGrad)" 
+        filter="url(#softShadow)"/>
+</svg>

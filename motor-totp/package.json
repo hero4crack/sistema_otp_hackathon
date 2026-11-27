@@ -1,0 +1,8 @@
+{
+  "name": "@reto-otp/motor-totp",
+  "version": "1.0.0",
+  "description": "Motor TOTP bajo RFC 6238 con Parser y Generador de URIs otpauth:// para el reto OTP",
+  "type": "module",
+  "main": "./index.ts",
+  "types": "./index.ts"
+}

@@ -1,0 +1,98 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { AnomalyHeuristicService } from '../../src/api/services/anomaly-heuristic.service.js';
+
+describe('AnomalyHeuristicService — Detección Local de Anomalías (Soberana)', () => {
+  let service: AnomalyHeuristicService;
+
+  beforeEach(() => {
+    service = new AnomalyHeuristicService();
+  });
+
+  it('debe detectar ráfaga de fallos (BURST_FAILURES) y elevar el puntaje de riesgo', () => {
+    const base = Date.now();
+    service.analyzeAndRecord({ userId: 'alice', clientIp: '10.0.0.1', endpoint: '/verify', outcome: 'INVALID_TOKEN', timestamp: base });
+    service.analyzeAndRecord({ userId: 'alice', clientIp: '10.0.0.1', endpoint: '/verify', outcome: 'INVALID_TOKEN', timestamp: base + 100 });
+    const third = service.analyzeAndRecord({ userId: 'alice', clientIp: '10.0.0.1', endpoint: '/verify', outcome: 'INVALID_TOKEN', timestamp: base + 200 });
+
+    expect(third.signals).toContain('BURST_FAILURES');
+    expect(third.riskScore).toBeGreaterThanOrEqual(24);
+  });
+
+  it('debe detectar fuerza bruta distribuida desde múltiples IPs contra el mismo usuario', () => {
+    const res1 = service.analyzeAndRecord({ userId: 'target@gob.ve', clientIp: '198.51.100.1', endpoint: '/verify', outcome: 'INVALID_TOKEN' });
+    expect(res1.riskLevel).toBe('LOW');
+
+    service.analyzeAndRecord({ userId: 'target@gob.ve', clientIp: '198.51.100.2', endpoint: '/verify', outcome: 'INVALID_TOKEN' });
+    const res3 = service.analyzeAndRecord({ userId: 'target@gob.ve', clientIp: '198.51.100.3', endpoint: '/verify', outcome: 'INVALID_TOKEN' });
+
+    expect(res3.signals).toContain('DISTRIBUTED_BRUTE_FORCE');
+    expect(res3.signals).toContain('BURST_FAILURES');
+    expect(['HIGH', 'CRITICAL']).toContain(res3.riskLevel);
+  });
+
+  it('debe detectar spray de usuarios desde una misma IP y patrón de Replay Attack', () => {
+    const sprayIp = '192.0.2.99';
+    for (let i = 1; i <= 4; i++) {
+      service.analyzeAndRecord({
+        userId: `user_${i}@gob.ve`,
+        clientIp: sprayIp,
+        endpoint: '/verify',
+        outcome: 'INVALID_TOKEN',
+      });
+    }
+
+    const sprayEval = service.evaluateActor('user_4@gob.ve', sprayIp);
+    expect(sprayEval.signals).toContain('IP_USER_SPRAY');
+
+    const replayEval = service.analyzeAndRecord({
+      userId: 'user_4@gob.ve',
+      clientIp: sprayIp,
+      endpoint: '/verify',
+      outcome: 'REPLAY_DETECTED',
+    });
+    expect(replayEval.signals).toContain('REPLAY_ATTACK_PATTERN');
+    expect(replayEval.riskLevel).toBe('HIGH');
+
+    // Dos fallos adicionales sobre el mismo usuario combinan BURST_FAILURES + HIGH_FAILURE_RATIO -> CRITICAL
+    service.analyzeAndRecord({ userId: 'user_4@gob.ve', clientIp: sprayIp, endpoint: '/verify', outcome: 'INVALID_TOKEN' });
+    const criticalEval = service.analyzeAndRecord({ userId: 'user_4@gob.ve', clientIp: sprayIp, endpoint: '/verify', outcome: 'RATE_LIMITED' });
+    expect(criticalEval.signals).toContain('BURST_FAILURES');
+    expect(criticalEval.signals).toContain('HIGH_FAILURE_RATIO');
+    expect(criticalEval.riskLevel).toBe('CRITICAL');
+  });
+
+  it('debe anonimizar userId e IP en alertas y métricas de telemetría (Cero PII en texto claro)', () => {
+    const sensitiveUser = 'ciudadano.secreto@mincyt.gob.ve';
+    for (let i = 0; i < 4; i++) {
+      service.analyzeAndRecord({
+        userId: sensitiveUser,
+        clientIp: `172.16.0.${i + 1}`,
+        endpoint: '/verify',
+        outcome: 'REPLAY_DETECTED',
+      });
+    }
+
+    const summary = service.getTelemetrySummary();
+    expect(summary.totalEvents).toBe(4);
+    expect(summary.replayCount).toBe(4);
+    expect(summary.recentAlerts.length).toBeGreaterThan(0);
+
+    const serialized = JSON.stringify(summary);
+    expect(serialized).not.toContain(sensitiveUser);
+    expect(serialized).not.toContain('172.16.0.');
+    expect(summary.recentAlerts[0].userHash).toHaveLength(12);
+  });
+
+  it('debe elevar alerta NFC_CLONE_RISK cuando se detecta clonación de llave física NFC', () => {
+    const res = service.analyzeAndRecord({
+      userId: 'nfc.user@gob.ve',
+      clientIp: '10.10.10.5',
+      endpoint: '/auth/2fa/nfc/verify',
+      outcome: 'NFC_CLONE_DETECTED',
+    });
+
+    expect(res.signals).toContain('NFC_CLONE_RISK');
+    expect(res.riskScore).toBeGreaterThanOrEqual(35);
+    expect(['MEDIUM', 'HIGH', 'CRITICAL']).toContain(res.riskLevel);
+  });
+});

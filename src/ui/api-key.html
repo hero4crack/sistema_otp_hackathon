@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API Key & Consola de Endpoints — 2FA RFC 6238</title>
+  <style>
+    :root {
+      --bg-page: #f1f3f4;
+      --surface: #ffffff;
+      --surface-alt: #f8f9fa;
+      --text-primary: #202124;
+      --text-secondary: #5f6368;
+      --border: #dadce0;
+      --blue: #1a73e8;
+      --blue-hover: #1765cc;
+      --blue-soft: #e8f0fe;
+      --green: #1e8e3e;
+      --green-soft: #e6f4ea;
+      --red: #d93025;
+      --red-soft: #fce8e6;
+      --amber: #b06000;
+      --amber-soft: #fef7e0;
+      --code-bg: #1e293b;
+      --code-text: #e2e8f0;
+      --shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.15), 0 1px 3px 1px rgba(60, 64, 67, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Google Sans', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      padding: 24px 16px 48px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 22px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .icon-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .topbar h1 { font-size: 20px; font-weight: 600; }
+    .topbar p { font-size: 13px; color: var(--text-secondary); }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text-secondary);
+    }
+
+    .pill.ok { background: var(--green-soft); color: var(--green); border-color: transparent; }
+    .pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 999px;
+      padding: 9px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-primary:hover { background: var(--blue-hover); }
+    .btn-tonal { background: var(--blue-soft); color: var(--blue); }
+    .btn-tonal:hover { background: #d2e3fc; }
+    .btn-outline { background: transparent; color: var(--text-primary); border: 1px solid var(--border); }
+    .btn-outline:hover { background: var(--surface-alt); }
+    .btn-danger { background: var(--red-soft); color: var(--red); }
+    .btn-danger:hover { background: #fad2cf; }
+    .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card p, .card li {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .feature-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .feature-list li::before {
+      content: "✓ ";
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .panel-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 560px) {
+      .field-row { grid-template-columns: 1fr; }
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    input[type="text"], input[type="number"] {
+      width: 100%;
+      padding: 8px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      color: var(--text-primary);
+      background: #fff;
+      outline: none;
+    }
+
+    input:focus { border-color: var(--blue); }
+
+    .endpoint-tag {
+      font-family: monospace;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--blue);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      margin: 8px 0;
+      cursor: pointer;
+    }
+
+    .inspector {
+      position: sticky;
+      top: 18px;
+    }
+
+    .inspector-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .code-box {
+      background: var(--code-bg);
+      color: var(--code-text);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      overflow-x: auto;
+      max-height: 360px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .headers-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      margin-bottom: 10px;
+      color: var(--text-primary);
+    }
+
+    .countdown-bar {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .countdown-fill {
+      height: 100%;
+      background: var(--blue);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .mini-qr {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .mini-qr img {
+      width: 84px;
+      height: 84px;
+      background: #fff;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Cabecera -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="icon-badge">🔑</div>
+        <div>
+          <h1>API Key &amp; Consola de Endpoints TOTP</h1>
+          <p>Módulo 3 (<code>feat/modulo-3-api</code>) — Motor Soberano RFC 6238 + Hardening HTTP + Biometría</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span class="pill ok">Sincronizado con main (2b28150)</span>
+        <span class="pill blue">AES-256-GCM + WebAuthn + QR/OCR</span>
+        <a href="/" class="btn btn-outline btn-sm">← Volver a Authenticator</a>
+      </div>
+    </header>
+
+    <!-- Resumen de Arquitectura Desarrollada -->
+    <section class="summary-grid" aria-label="Resumen de lo desarrollado en la API">
+      <article class="card">
+        <h2>1. Motor TOTP Soberano <span class="endpoint-tag">1cfe566</span></h2>
+        <p>Acoplamiento directo a <code>TotpEngine</code> (<code>motor-totp/</code>), eliminando dependencia funcional de <code>otplib</code> en rutas.</p>
+        <ul class="feature-list">
+          <li>CSPRNG + RFC 6238 (ventana ±30s)</li>
+          <li>Comparación en tiempo constante</li>
+          <li>Endpoint <code>GET /auth/2fa/countdown</code></li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <h2>2. Hardening HTTP &amp; Límites <span class="endpoint-tag">1cfe566</span></h2>
+        <p>Validación defensiva en [two-factor.routes.ts] y [server.ts] sin filtrar errores internos.</p>
+        <ul class="feature-list">
+          <li>Body máx. 128 KB configurable (<code>MAX_BODY_BYTES</code>)</li>
+          <li>Cabeceras: <code>no-store</code>, <code>nosniff</code>, <code>DENY</code></li>
+          <li>Rechazo limpio <code>400</code>, <code>413</code> y <code>429</code></li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <h2>3. Biometría &amp; WebAuthn Real <span class="endpoint-tag">0b38782 + main</span></h2>
+        <p>Exige registro previo de clave pública SPKI/PEM y validación criptográfica real sin simulaciones.</p>
+        <ul class="feature-list">
+          <li><code>POST /auth/2fa/biometrics/register</code></li>
+          <li><code>POST /auth/2fa/biometric/challenge</code> &amp; <code>/verify</code></li>
+          <li><code>POST /auth/2fa/biometrics/verify</code> (WebAuthn UV)</li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <h2>4. Anti-Replay &amp; Escáner QR/OCR <span class="endpoint-tag">main</span></h2>
+        <p>Cifrado AES-256-GCM en reposo, anti-replay estricto y nuevos escáneres de Héctor integrados.</p>
+        <ul class="feature-list">
+          <li>Secretos <code>iv:authTag:ciphertext</code> + <code>REPLAY_DETECTED</code></li>
+          <li><code>POST /auth/2fa/scan-qr</code> (<code>jsqr</code> + <code>pngjs</code>)</li>
+          <li><code>POST /auth/2fa/scan-ocr</code> (<code>tesseract.js</code>)</li>
+        </ul>
+      </article>
+    </section>
+
+    <!-- Consola Interactiva -->
+    <section class="workspace">
+      <div class="panel-stack">
+        <!-- Contexto y Countdown -->
+        <div class="card">
+          <h2>
+            <span>⏱️ Parámetros de Prueba &amp; Countdown del Motor</span>
+            <span class="endpoint-tag">GET /auth/2fa/countdown</span>
+          </h2>
+          <div class="field-row">
+            <div>
+              <label for="api-userId">userId (Identificador)</label>
+              <input id="api-userId" type="text" value="api-demo@innova.gob.ve">
+            </div>
+            <div>
+              <label for="api-issuer">issuer (Emisor)</label>
+              <input id="api-issuer" type="text" value="Soberania2FA">
+            </div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--text-secondary);">
+            <span id="countdown-label">Sincronizando ciclo RFC 6238...</span>
+            <strong id="countdown-step">Step: --</strong>
+          </div>
+          <div class="countdown-bar">
+            <div id="countdown-fill" class="countdown-fill"></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-tonal btn-sm" onclick="callCountdown()">Consultar /countdown</button>
+            <button class="btn btn-outline btn-sm" onclick="callStatus()">Consultar /status</button>
+          </div>
+        </div>
+
+        <!-- 1. Setup / Generación de Clave API & Secreto -->
+        <div class="card">
+          <h2>
+            <span>1. Enrolamiento (Generar Clave &amp; QR)</span>
+            <span class="endpoint-tag">POST /auth/2fa/setup</span>
+          </h2>
+          <p>Genera el secreto Base32 cifrado en libSQL, el código QR y 8 códigos de respaldo.</p>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="callSetup()">Generar Clave 2FA</button>
+            <button class="btn btn-tonal" onclick="fillCurrentTotp()">⚡ Autocompletar Token Actual</button>
+          </div>
+          <div id="setup-preview" class="mini-qr" style="display:none;">
+            <img id="preview-qr" src="" alt="QR Generado">
+            <div style="font-size:12px; min-width:0;">
+              <div><strong>Clave Base32:</strong> <code id="preview-secret"></code></div>
+              <div style="margin-top:4px;"><strong>Código Respaldo #1:</strong> <code id="preview-backup"></code></div>
+              <div style="margin-top:4px; color:var(--text-secondary);">Token actual calculado: <strong id="preview-live-token" style="color:var(--blue); font-family:monospace;">------</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Activación y Verificación Login -->
+        <div class="card">
+          <h2>
+            <span>2. Activación, Verificación y Anti-Replay</span>
+            <span class="endpoint-tag">POST /auth/2fa/verify*</span>
+          </h2>
+          <div class="field-row">
+            <div>
+              <label for="api-token">Token TOTP (6 dígitos)</label>
+              <input id="api-token" type="text" maxlength="6" placeholder="123456">
+            </div>
+            <div>
+              <label for="api-backup">Código de Respaldo</label>
+              <input id="api-backup" type="text" placeholder="XXXX-XXXX">
+            </div>
+          </div>
+          <label class="checkbox-row">
+            <input id="chk-require-bio" type="checkbox">
+            <span>Exigir Biometría Obligatoria (<code>requireBiometrics: true</code>) en <code>/verify</code></span>
+          </label>
+          <label class="checkbox-row">
+            <input id="chk-require-nfc" type="checkbox">
+            <span>Exigir Llave Física NFC (<code>requireNfcKey: true</code>) en <code>/verify</code></span>
+          </label>
+          <div class="btn-row">
+            <button class="btn btn-primary btn-sm" onclick="callVerifySetup()">Activar (/verify-setup)</button>
+            <button class="btn btn-primary btn-sm" onclick="callVerify()">Verificar Login (/verify)</button>
+            <button class="btn btn-outline btn-sm" onclick="callVerifyBackup()">Canjear Respaldo (/verify-backup)</button>
+          </div>
+        </div>
+
+        <!-- 3. Biometría Obligatoria (Commit #2 + WebAuthn Register de main) -->
+        <div class="card">
+          <h2>
+            <span>3. Biometría Criptográfica &amp; Registro SPKI</span>
+            <span class="endpoint-tag">POST /auth/2fa/biometric*</span>
+          </h2>
+          <p>Registra una llave pública real ECDSA P-256 en el servidor (<code>/biometrics/register</code>), solicita un reto único, fírmalo vía WebCrypto y valídalo sin simulaciones.</p>
+          <div style="font-size:12px; margin-top:8px; color:var(--text-secondary);">
+            Credencial: <code id="bio-cred-status">No registrada</code> • Reto activo: <code id="bio-challenge-id">Ninguno</code>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-tonal btn-sm" onclick="registerBiometricKey()">0. Registrar Llave (/biometrics/register)</button>
+            <button class="btn btn-tonal btn-sm" onclick="callBiometricChallenge()">1. Pedir Reto (/biometric/challenge)</button>
+            <button class="btn btn-primary btn-sm" onclick="signAndVerifyBiometrics(true)">2. Firmar ECDSA y Validar (/biometric/verify)</button>
+            <button class="btn btn-danger btn-sm" onclick="signAndVerifyBiometrics(false)">Probar Firma Falsa</button>
+          </div>
+        </div>
+
+        <!-- 4. Escáner QR y OCR de main (Héctor) -->
+        <div class="card">
+          <h2>
+            <span>4. Escáner QR &amp; OCR en Servidor (Nuevo de main)</span>
+            <span class="endpoint-tag">POST /auth/2fa/scan-*</span>
+          </h2>
+          <p>Decodifica la imagen QR generada en el paso 1 con <code>jsqr</code>/<code>pngjs</code> o extrae claves Base32 y códigos de respaldo desde texto OCR.</p>
+          <div style="margin-top:8px;">
+            <label for="ocr-sample-text">Texto OCR de prueba</label>
+            <input id="ocr-sample-text" type="text" value="Cuenta: dev@innova.gob.ve Secreto: JBSWY3DPEHPK3PXP Respaldo: A1B2-C3D4 99FF-00AA">
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary btn-sm" onclick="callScanQr()">Escanear QR Generado (/scan-qr)</button>
+            <button class="btn btn-tonal btn-sm" onclick="callScanOcrText()">Extraer desde Texto (/scan-ocr)</button>
+          </div>
+        </div>
+
+        <!-- 5. Tokens de Sesión JWT Asimétricos (Ed25519 Local) -->
+        <div class="card">
+          <h2>
+            <span>5. Tokens JWT Asimétricos Locales (Ed25519)</span>
+            <span class="endpoint-tag">GET /public-key • POST /token/verify</span>
+          </h2>
+          <p>Al verificar un código TOTP o de respaldo, la API emite un <code>sessionToken</code> JWT firmado localmente con clave privada Ed25519 (<code>node:crypto</code>).</p>
+          <div style="margin-top:8px;">
+            <label for="api-jwt">Último JWT emitido (<code>sessionToken</code>)</label>
+            <input id="api-jwt" type="text" placeholder="Se autocompleta tras /verify o /verify-backup">
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-tonal btn-sm" onclick="callPublicKey()">Ver Clave Pública (/public-key)</button>
+            <button class="btn btn-primary btn-sm" onclick="callVerifyJwt(false)">Validar JWT (/token/verify)</button>
+            <button class="btn btn-danger btn-sm" onclick="callVerifyJwt(true)">Probar JWT Manipulado (401)</button>
+          </div>
+        </div>
+
+        <!-- 6. Llaves Físicas NFC (Anti-Clonación ISO 14443) -->
+        <div class="card">
+          <h2>
+            <span>6. Llaves Físicas NFC (Anti-Clonación)</span>
+            <span class="endpoint-tag">POST /auth/2fa/nfc/*</span>
+          </h2>
+          <p>Vincula una llave física NFC con UID ISO/IEC 14443 y clave pública ECDSA, exige reto único por lectura y bloquea clones por contador monotónico.</p>
+          <div class="row-2" style="margin-top:8px;">
+            <div>
+              <label for="nfc-key-name">Nombre de Llave</label>
+              <input id="nfc-key-name" type="text" value="Llave Soberana NFC">
+            </div>
+            <div>
+              <label for="nfc-uid">UID NFC (ISO 14443)</label>
+              <input id="nfc-uid" type="text" value="04:A2:3F:8B:C1:12:90">
+            </div>
+          </div>
+          <div style="font-size:12px; margin-top:8px; color:var(--text-secondary);">
+            Llave: <code id="nfc-key-status">No vinculada</code> • Reto: <code id="nfc-challenge-id">Ninguno</code> • Contador: <code id="nfc-counter-val">0</code>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-tonal btn-sm" onclick="registerNfcKey()">0. Registrar Llave (/nfc/register)</button>
+            <button class="btn btn-tonal btn-sm" onclick="callNfcChallenge()">1. Pedir Reto (/nfc/challenge)</button>
+            <button class="btn btn-primary btn-sm" onclick="tapAndVerifyNfc(false)">2. Tap NFC (Firmar &amp; Verificar)</button>
+            <button class="btn btn-danger btn-sm" onclick="tapAndVerifyNfc(true)">Simular Clon (Contador Viejo)</button>
+            <button class="btn btn-outline btn-sm" onclick="callListNfcKeys()">Listar Llaves (/nfc/keys)</button>
+          </div>
+        </div>
+
+        <!-- 7. Heurística Local de Anomalías & Telemetría (10 pts IA) -->
+        <div class="card">
+          <h2>
+            <span>7. Heurística Local &amp; Telemetría Anonimizada</span>
+            <span class="endpoint-tag">GET /security/telemetry • /risk</span>
+          </h2>
+          <p>Detecta en local ráfagas de fallos, ataques distribuidos, replay y spray de IPs sin enviar datos al exterior, anonimizando identidades con SHA-256.</p>
+          <div class="btn-row">
+            <button class="btn btn-tonal btn-sm" onclick="callTelemetry()">Ver Telemetría (/security/telemetry)</button>
+            <button class="btn btn-outline btn-sm" onclick="callRisk()">Evaluar Riesgo (/security/risk)</button>
+            <button class="btn btn-danger btn-sm" onclick="simulateBurstAttack()">Simular Ráfaga (429 + Alerta)</button>
+          </div>
+        </div>
+
+        <!-- 8. Auditoría Persistente SQLite & Revocación Administrativa -->
+        <div class="card">
+          <h2>
+            <span>8. Auditoría Persistente SQLite &amp; Revocación</span>
+            <span class="endpoint-tag">GET/POST /auth/2fa/admin/*</span>
+          </h2>
+          <p>Consulta la bitácora persistente anonimizada en SQLite (<code>audit_logs</code>), lista cuentas con IDs enmascarados o revoca el JWT/usuario actual al instante.</p>
+          <div class="btn-row">
+            <button class="btn btn-tonal btn-sm" onclick="callAuditLogs()">Ver Auditoría SQLite (/admin/audit-logs)</button>
+            <button class="btn btn-outline btn-sm" onclick="callAdminUsers()">Listar Cuentas (/admin/users)</button>
+            <button class="btn btn-danger btn-sm" onclick="callRevokeJwt()">Revocar JWT Actual (/admin/revoke-token)</button>
+            <button class="btn btn-danger btn-sm" onclick="callRevokeUser()">Revocar Usuario 2FA (/admin/revoke-user)</button>
+          </div>
+        </div>
+
+        <!-- 9. Pruebas de Hardening HTTP -->
+        <div class="card">
+          <h2>
+            <span>9. Pruebas de Hardening HTTP (Seguridad)</span>
+            <span class="endpoint-tag">400 / 413 / 429</span>
+          </h2>
+          <p>Dispara payloads maliciosos o inválidos para comprobar las defensas de la API en vivo.</p>
+          <div class="btn-row">
+            <button class="btn btn-outline btn-sm" onclick="testMalformedJson()">Probar JSON Malformado (400)</button>
+            <button class="btn btn-outline btn-sm" onclick="testInvalidInput()">Probar Campos Vacíos (400)</button>
+            <button class="btn btn-danger btn-sm" onclick="testOversizedPayload()">Probar Payload &gt;128 KB (413)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visor de Respuesta en Vivo -->
+      <aside class="card inspector">
+        <h2>
+          <span>📡 Respuesta de la API en Vivo</span>
+          <span id="resp-status" class="pill">Esperando petición</span>
+        </h2>
+        <div class="inspector-meta">
+          <span id="resp-endpoint" class="endpoint-tag">-</span>
+          <span id="resp-time" class="pill">- ms</span>
+        </div>
+        <label>Cabeceras de Seguridad Recibidas</label>
+        <div id="resp-headers" class="headers-box">Ejecuta cualquier endpoint para inspeccionar cabeceras...</div>
+        <label>Cuerpo JSON</label>
+        <pre id="resp-body" class="code-box">{
+  "info": "Haz clic en cualquiera de los botones de la izquierda para probar los endpoints reales de tu API."
+}</pre>
+      </aside>
+    </section>
+  </div>
+
+  <script>
+    let currentSecret = '';
+    let lastQrDataUrl = '';
+    let lastChallenge = null;
+    let lastBiometricProof = null;
+    let bioKeyPair = null;
+    let bioCredentialRegistered = false;
+    let nfcKeyPair = null;
+    let registeredNfcKey = null;
+    let lastNfcChallenge = null;
+    let lastNfcAssertion = null;
+    let nfcLocalCounter = 0;
+
+    function getUserId() {
+      return document.getElementById('api-userId').value.trim();
+    }
+
+    function getIssuer() {
+      return document.getElementById('api-issuer').value.trim() || 'Soberania2FA';
+    }
+
+    async function apiCall(method, path, bodyObj = null, rawBody = null) {
+      const started = performance.now();
+      const options = { method, headers: {} };
+      if (rawBody !== null) {
+        options.headers['Content-Type'] = 'application/json';
+        options.body = rawBody;
+      } else if (bodyObj !== null) {
+        options.headers['Content-Type'] = 'application/json';
+        options.body = JSON.stringify(bodyObj);
+      }
+
+      const res = await fetch(path, options);
+      const elapsed = Math.round(performance.now() - started);
+      const text = await res.text();
+
+      let formatted = text;
+      let parsed = null;
+      try {
+        parsed = JSON.parse(text);
+        formatted = JSON.stringify(parsed, null, 2);
+      } catch { /* raw text */ }
+
+      const statusEl = document.getElementById('resp-status');
+      statusEl.textContent = `HTTP ${res.status}`;
+      statusEl.className = res.ok ? 'pill ok' : 'pill';
+      if (!res.ok) statusEl.style.background = 'var(--red-soft)', statusEl.style.color = 'var(--red)';
+      else statusEl.style.background = '', statusEl.style.color = '';
+
+      document.getElementById('resp-endpoint').textContent = `${method} ${path}`;
+      document.getElementById('resp-time').textContent = `${elapsed} ms`;
+
+      const secHeaders = [
+        'cache-control',
+        'x-content-type-options',
+        'x-frame-options',
+        'referrer-policy',
+        'content-type'
+      ];
+      document.getElementById('resp-headers').textContent = secHeaders
+        .map((h) => `${h}: ${res.headers.get(h) || '(no definida)'}`)
+        .join('\n');
+
+      document.getElementById('resp-body').textContent = formatted;
+      return { status: res.status, ok: res.ok, data: parsed };
+    }
+
+    // Motor TOTP en navegador para autocompletar tokens en pruebas
+    function base32ToBytes(base32) {
+      const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+      const clean = (base32 || '').toUpperCase().replace(/[\s=-]/g, '');
+      let bits = 0, value = 0;
+      const out = [];
+      for (let i = 0; i < clean.length; i++) {
+        const idx = alphabet.indexOf(clean[i]);
+        if (idx === -1) throw new Error('Base32 inválido');
+        value = (value << 5) | idx;
+        bits += 5;
+        if (bits >= 8) {
+          out.push((value >>> (bits - 8)) & 255);
+          bits -= 8;
+        }
+      }
+      return new Uint8Array(out);
+    }
+
+    async function computeTotp(secret, period = 30, digits = 6) {
+      const keyBytes = base32ToBytes(secret);
+      const step = Math.floor(Date.now() / 1000 / period);
+      const buf = new ArrayBuffer(8);
+      const view = new DataView(buf);
+      view.setUint32(0, Math.floor(step / 0x100000000));
+      view.setUint32(4, step >>> 0);
+      const cryptoKey = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+      const sig = new Uint8Array(await crypto.subtle.sign('HMAC', cryptoKey, buf));
+      const offset = sig[sig.length - 1] & 0x0f;
+      const code = ((sig[offset] & 0x7f) << 24) |
+                   ((sig[offset + 1] & 0xff) << 16) |
+                   ((sig[offset + 2] & 0xff) << 8) |
+                   (sig[offset + 3] & 0xff);
+      return (code % Math.pow(10, digits)).toString().padStart(digits, '0');
+    }
+
+    function arrayBufToBase64Url(buf) {
+      const bytes = new Uint8Array(buf);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+    }
+
+    function arrayBufToPem(spkiBuf) {
+      const bytes = new Uint8Array(spkiBuf);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      const b64 = btoa(bin).match(/.{1,64}/g).join('\n');
+      return `-----BEGIN PUBLIC KEY-----\n${b64}\n-----END PUBLIC KEY-----`;
+    }
+
+    async function callCountdown() {
+      const { ok, data } = await apiCall('GET', '/auth/2fa/countdown');
+      if (ok && data) updateCountdownUi(data);
+    }
+
+    function updateCountdownUi(info) {
+      document.getElementById('countdown-label').textContent =
+        `Restan ${info.remainingSeconds}s de ${info.period}s (${info.progress}% transcurrido)`;
+      document.getElementById('countdown-step').textContent = `Step: ${info.currentStep}`;
+      document.getElementById('countdown-fill').style.width = `${info.progress}%`;
+    }
+
+    async function callStatus() {
+      const uid = encodeURIComponent(getUserId());
+      const { ok, data } = await apiCall('GET', `/auth/2fa/status?userId=${uid}`);
+      if (ok && data?.countdown) updateCountdownUi(data.countdown);
+    }
+
+    async function callSetup() {
+      const { ok, data } = await apiCall('POST', '/auth/2fa/setup', {
+        userId: getUserId(),
+        issuer: getIssuer()
+      });
+      if (ok && data?.data) {
+        currentSecret = data.data.manualEntryKey;
+        lastQrDataUrl = data.data.qrCodeDataUrl;
+        document.getElementById('setup-preview').style.display = 'flex';
+        document.getElementById('preview-qr').src = lastQrDataUrl;
+        document.getElementById('preview-secret').textContent = currentSecret;
+        const firstBackup = (data.data.backupCodes || [])[0] || '';
+        document.getElementById('preview-backup').textContent = firstBackup;
+        document.getElementById('api-backup').value = firstBackup;
+        await fillCurrentTotp();
+      }
+    }
+
+    async function fillCurrentTotp() {
+      if (!currentSecret) return alert('Primero genera una clave con "Generar Clave 2FA"');
+      const token = await computeTotp(currentSecret);
+      document.getElementById('api-token').value = token;
+      document.getElementById('preview-live-token').textContent = token;
+    }
+
+    async function callVerifySetup() {
+      await apiCall('POST', '/auth/2fa/verify-setup', {
+        userId: getUserId(),
+        token: document.getElementById('api-token').value.trim()
+      });
+    }
+
+    async function callVerify() {
+      const requireBiometrics = document.getElementById('chk-require-bio').checked;
+      const requireNfcKey = document.getElementById('chk-require-nfc').checked;
+      const body = {
+        userId: getUserId(),
+        token: document.getElementById('api-token').value.trim(),
+        requireBiometrics,
+        requireNfcKey
+      };
+      if (requireBiometrics && lastBiometricProof) {
+        body.biometricProof = lastBiometricProof;
+      }
+      if (requireNfcKey && lastNfcAssertion) {
+        body.nfcAssertion = lastNfcAssertion;
+      }
+      const { ok, data } = await apiCall('POST', '/auth/2fa/verify', body);
+      if (ok && data?.sessionToken) {
+        document.getElementById('api-jwt').value = data.sessionToken;
+      }
+    }
+
+    async function callVerifyBackup() {
+      const { ok, data } = await apiCall('POST', '/auth/2fa/verify-backup', {
+        userId: getUserId(),
+        code: document.getElementById('api-backup').value.trim()
+      });
+      if (ok && data?.sessionToken) {
+        document.getElementById('api-jwt').value = data.sessionToken;
+      }
+    }
+
+    async function callPublicKey() {
+      await apiCall('GET', '/auth/2fa/public-key');
+    }
+
+    async function callVerifyJwt(tamper) {
+      let token = document.getElementById('api-jwt').value.trim();
+      if (!token) {
+        return alert('Primero realiza un login (/verify) o canjea un respaldo para obtener un sessionToken JWT.');
+      }
+      if (tamper) {
+        const parts = token.split('.');
+        if (parts.length === 3) {
+          const lastChar = parts[2].slice(-1) === 'A' ? 'B' : 'A';
+          token = `${parts[0]}.${parts[1]}.${parts[2].slice(0, -1)}${lastChar}`;
+        }
+      }
+      await apiCall('POST', '/auth/2fa/token/verify', { token });
+    }
+
+    async function ensureBioKeyPair() {
+      if (!bioKeyPair) {
+        bioKeyPair = await crypto.subtle.generateKey(
+          { name: 'ECDSA', namedCurve: 'P-256' },
+          true,
+          ['sign', 'verify']
+        );
+      }
+      return bioKeyPair;
+    }
+
+    async function registerBiometricKey() {
+      const kp = await ensureBioKeyPair();
+      const spki = await crypto.subtle.exportKey('spki', kp.publicKey);
+      const spkiBase64 = arrayBufToBase64Url(spki);
+      const { ok } = await apiCall('POST', '/auth/2fa/biometrics/register', {
+        userId: getUserId(),
+        credentialId: 'webcrypto_ecdsa_p256',
+        spkiBase64,
+        type: 'webauthn'
+      });
+      if (ok) {
+        bioCredentialRegistered = true;
+        document.getElementById('bio-cred-status').textContent = 'Registrada (SPKI)';
+      }
+    }
+
+    async function callScanQr() {
+      if (!lastQrDataUrl) {
+        return alert('Primero genera una clave con "Generar Clave 2FA" para tener una imagen QR.');
+      }
+      await apiCall('POST', '/auth/2fa/scan-qr', {
+        imageDataUrl: lastQrDataUrl
+      });
+    }
+
+    async function callScanOcrText() {
+      const text = document.getElementById('ocr-sample-text').value;
+      await apiCall('POST', '/auth/2fa/scan-ocr', { text });
+    }
+
+    async function callBiometricChallenge() {
+      const { ok, data } = await apiCall('POST', '/auth/2fa/biometric/challenge', {
+        userId: getUserId(),
+        ttlMs: 120000
+      });
+      if (ok && data?.challenge) {
+        lastChallenge = data.challenge;
+        document.getElementById('bio-challenge-id').textContent = lastChallenge.challengeId;
+      }
+      return lastChallenge;
+    }
+
+    async function signAndVerifyBiometrics(validSignature) {
+      if (!bioCredentialRegistered && validSignature) {
+        await registerBiometricKey();
+      }
+      if (!lastChallenge) {
+        await callBiometricChallenge();
+      }
+      if (!lastChallenge) return;
+
+      const kp = await ensureBioKeyPair();
+      const payload = new TextEncoder().encode(
+        `${lastChallenge.challengeId}:${getUserId()}:${lastChallenge.nonce}`
+      );
+
+      let signatureB64Url = 'ZmFrZV9zaWduYXR1cmVfMTIzNA';
+      if (validSignature) {
+        const sigRaw = await crypto.subtle.sign(
+          { name: 'ECDSA', hash: 'SHA-256' },
+          kp.privateKey,
+          payload
+        );
+        // WebCrypto retorna firma P1363 (r||s); convertimos a ASN.1 DER para Node.js crypto.verify
+        signatureB64Url = arrayBufToBase64Url(p1363ToDer(new Uint8Array(sigRaw)));
+      }
+
+      lastBiometricProof = {
+        challengeId: lastChallenge.challengeId,
+        userId: getUserId(),
+        credentialId: 'webcrypto_ecdsa_p256',
+        signature: signatureB64Url,
+        type: 'webauthn'
+      };
+
+      if (document.getElementById('chk-require-bio').checked && validSignature) {
+        document.getElementById('resp-body').textContent = JSON.stringify({
+          info: 'Prueba biométrica ECDSA P-256 firmada y lista. Ahora pulsa "Verificar Login (/verify)" para enviarla junto al token TOTP.',
+          biometricProof: lastBiometricProof
+        }, null, 2);
+        return;
+      }
+
+      await apiCall('POST', '/auth/2fa/biometric/verify', {
+        userId: getUserId(),
+        biometricProof: lastBiometricProof
+      });
+      lastChallenge = null;
+      document.getElementById('bio-challenge-id').textContent = 'Consumido (solicita otro)';
+    }
+
+    function p1363ToDer(sig) {
+      const half = sig.length / 2;
+      const r = trimAndPadInt(sig.slice(0, half));
+      const s = trimAndPadInt(sig.slice(half));
+      const totalLen = 2 + r.length + 2 + s.length;
+      const der = new Uint8Array(2 + totalLen);
+      let pos = 0;
+      der[pos++] = 0x30;
+      der[pos++] = totalLen;
+      der[pos++] = 0x02;
+      der[pos++] = r.length;
+      der.set(r, pos);
+      pos += r.length;
+      der[pos++] = 0x02;
+      der[pos++] = s.length;
+      der.set(s, pos);
+      return der.buffer;
+    }
+
+    function trimAndPadInt(bytes) {
+      let i = 0;
+      while (i < bytes.length - 1 && bytes[i] === 0) i++;
+      const trimmed = bytes.slice(i);
+      if (trimmed[0] & 0x80) {
+        const out = new Uint8Array(trimmed.length + 1);
+        out[0] = 0;
+        out.set(trimmed, 1);
+        return out;
+      }
+      return trimmed;
+    }
+
+    async function testMalformedJson() {
+      await apiCall('POST', '/auth/2fa/verify', null, '{json_malformado');
+    }
+
+    async function testInvalidInput() {
+      await apiCall('POST', '/auth/2fa/verify', { userId: '   ', token: '' });
+    }
+
+    async function testOversizedPayload() {
+      await apiCall('POST', '/auth/2fa/setup', { userId: 'A'.repeat(140 * 1024) });
+    }
+
+    async function callTelemetry() {
+      await apiCall('GET', '/auth/2fa/security/telemetry');
+    }
+
+    async function callRisk() {
+      const uid = encodeURIComponent(getUserId());
+      await apiCall('GET', `/auth/2fa/security/risk?userId=${uid}`);
+    }
+
+    async function simulateBurstAttack() {
+      const spamId = `burst_${Date.now()}`;
+      document.getElementById('api-userId').value = spamId;
+      await apiCall('POST', '/auth/2fa/setup', { userId: spamId, issuer: getIssuer() });
+      for (let i = 0; i < 6; i++) {
+        await apiCall('POST', '/auth/2fa/verify', { userId: spamId, token: '000000' });
+      }
+      await apiCall('GET', '/auth/2fa/security/telemetry');
+    }
+
+    async function ensureNfcKeyPair() {
+      if (!nfcKeyPair) {
+        nfcKeyPair = await crypto.subtle.generateKey(
+          { name: 'ECDSA', namedCurve: 'P-256' },
+          true,
+          ['sign', 'verify']
+        );
+      }
+      return nfcKeyPair;
+    }
+
+    async function registerNfcKey() {
+      const kp = await ensureNfcKeyPair();
+      const spki = await crypto.subtle.exportKey('spki', kp.publicKey);
+      const { ok, data } = await apiCall('POST', '/auth/2fa/nfc/register', {
+        userId: getUserId(),
+        name: document.getElementById('nfc-key-name').value.trim() || 'Llave Soberana NFC',
+        nfcUid: document.getElementById('nfc-uid').value.trim() || '04:A2:3F:8B:C1:12:90',
+        spkiBase64: arrayBufToBase64Url(spki),
+        initialCounter: 0
+      });
+      if (ok && data?.key) {
+        registeredNfcKey = data.key;
+        nfcLocalCounter = data.key.counter || 0;
+        document.getElementById('nfc-key-status').textContent = `${data.key.id} (${data.key.nfcUid})`;
+        document.getElementById('nfc-counter-val').textContent = String(nfcLocalCounter);
+      }
+    }
+
+    async function callNfcChallenge() {
+      const { ok, data } = await apiCall('POST', '/auth/2fa/nfc/challenge', {
+        userId: getUserId(),
+        ttlMs: 120000
+      });
+      if (ok && data?.challenge) {
+        lastNfcChallenge = data.challenge;
+        document.getElementById('nfc-challenge-id').textContent = lastNfcChallenge.challengeId;
+      }
+      return lastNfcChallenge;
+    }
+
+    async function tapAndVerifyNfc(simulateClone) {
+      if (!registeredNfcKey) {
+        await registerNfcKey();
+      }
+      if (!lastNfcChallenge) {
+        await callNfcChallenge();
+      }
+      if (!registeredNfcKey || !lastNfcChallenge) return;
+
+      const kp = await ensureNfcKeyPair();
+      const targetCounter = simulateClone ? Math.max(0, nfcLocalCounter) : nfcLocalCounter + 1;
+      const payload = new TextEncoder().encode(
+        `${lastNfcChallenge.challengeId}:${lastNfcChallenge.nonce}:${targetCounter}`
+      );
+      const sigRaw = await crypto.subtle.sign(
+        { name: 'ECDSA', hash: 'SHA-256' },
+        kp.privateKey,
+        payload
+      );
+      const signature = arrayBufToBase64Url(p1363ToDer(new Uint8Array(sigRaw)));
+
+      lastNfcAssertion = {
+        challengeId: lastNfcChallenge.challengeId,
+        keyId: registeredNfcKey.id,
+        nfcUid: registeredNfcKey.nfcUid,
+        signature,
+        counter: targetCounter
+      };
+
+      if (document.getElementById('chk-require-nfc').checked && !simulateClone) {
+        nfcLocalCounter = targetCounter;
+        document.getElementById('nfc-counter-val').textContent = String(nfcLocalCounter);
+        document.getElementById('resp-body').textContent = JSON.stringify({
+          info: 'Aserción NFC firmada y lista. Ahora pulsa "Verificar Login (/verify)" para enviarla junto al token TOTP.',
+          nfcAssertion: lastNfcAssertion
+        }, null, 2);
+        return;
+      }
+
+      const { ok, data } = await apiCall('POST', '/auth/2fa/nfc/verify', {
+        userId: getUserId(),
+        nfcAssertion: lastNfcAssertion
+      });
+      if (ok && data?.valid) {
+        nfcLocalCounter = data.newCounter;
+        document.getElementById('nfc-counter-val').textContent = String(nfcLocalCounter);
+      }
+      lastNfcChallenge = null;
+      document.getElementById('nfc-challenge-id').textContent = 'Consumido (solicita otro)';
+    }
+
+    async function callListNfcKeys() {
+      await apiCall('GET', `/auth/2fa/nfc/keys?userId=${encodeURIComponent(getUserId())}`);
+    }
+
+    async function callAuditLogs() {
+      await apiCall('GET', '/auth/2fa/admin/audit-logs?limit=25');
+    }
+
+    async function callAdminUsers() {
+      await apiCall('GET', '/auth/2fa/admin/users?limit=25');
+    }
+
+    async function callRevokeJwt() {
+      const token = document.getElementById('api-jwt').value.trim();
+      if (!token) {
+        return alert('Primero realiza un login (/verify) o canjea un respaldo para tener un sessionToken JWT.');
+      }
+      await apiCall('POST', '/auth/2fa/admin/revoke-token', { token, reason: 'REVOKED_FROM_UI' });
+    }
+
+    async function callRevokeUser() {
+      await apiCall('POST', '/auth/2fa/admin/revoke-user', {
+        userId: getUserId(),
+        reason: 'REVOKED_FROM_ADMIN_UI'
+      });
+    }
+
+    // Reloj local sincronizado con el período de 30s
+    setInterval(() => {
+      const nowSec = Math.floor(Date.now() / 1000);
+      const rem = 30 - (nowSec % 30);
+      const progress = Math.round(((30 - rem) / 30) * 100);
+      updateCountdownUi({
+        remainingSeconds: rem,
+        currentStep: Math.floor(nowSec / 30),
+        progress,
+        period: 30
+      });
+    }, 1000);
+
+    callCountdown();
+  </script>
+</body>
+</html>

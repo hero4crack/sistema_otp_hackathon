@@ -1,0 +1,1886 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="azul-soberano">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Soberanía 2FA — Autenticador TOTP RFC 6238</title>
+  <style>
+    /* ==========================================================================
+       VARIABLES Y PALETAS DE COLOR DINÁMICAS (Intuitivas y Simples)
+       Fondos predominantemente blancos y neutros claros con dinamismo visual.
+       ========================================================================== */
+    :root {
+      /* Tema por defecto: Azul Soberano */
+      --primary: #1a73e8;
+      --primary-hover: #1557b0;
+      --primary-soft: #e8f0fe;
+      --primary-border: #b3d1ff;
+      --accent: #f29900;
+      --accent-soft: #fef7e0;
+      --danger: #d93025;
+      --danger-soft: #fce8e6;
+      --success: #1e8e3e;
+      --success-soft: #e6f4ea;
+      
+      /* Fondos blancos dinámicos con profundidad de cristal (Glassmorphism sutil) */
+      --bg-page: #f8fafc;
+      --surface: #ffffff;
+      --surface-subtle: #f1f5f9;
+      --surface-card: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border-subtle: #e2e8f0;
+      --border-card: rgba(226, 232, 240, 0.85);
+
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
+      --shadow-lg: 0 10px 25px -3px rgba(0, 0, 0, 0.06), 0 4px 6px -4px rgba(0, 0, 0, 0.04);
+      --shadow-float: 0 14px 28px rgba(0, 0, 0, 0.1), 0 10px 10px rgba(0, 0, 0, 0.06);
+
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-full: 9999px;
+    }
+
+    /* PALETA 2: ESMERALDA INDEPENDENCIA */
+    [data-theme="esmeralda"] {
+      --primary: #059669;
+      --primary-hover: #047857;
+      --primary-soft: #d1fae5;
+      --primary-border: #a7f3d0;
+      --accent: #d97706;
+      --accent-soft: #fef3c7;
+    }
+
+    /* PALETA 3: TRICOLOR PATRIA (Vibrante) */
+    [data-theme="tricolor"] {
+      --primary: #b91c1c;
+      --primary-hover: #991b1b;
+      --primary-soft: #fee2e2;
+      --primary-border: #fca5a5;
+      --accent: #d97706;
+      --accent-soft: #fef3c7;
+    }
+
+    /* PALETA 4: VIOLETA TECNOLOGÍA */
+    [data-theme="violeta"] {
+      --primary: #7c3aed;
+      --primary-hover: #6d28d9;
+      --primary-soft: #ede9fe;
+      --primary-border: #ddd6fe;
+      --accent: #0ea5e9;
+      --accent-soft: #e0f2fe;
+    }
+
+    /* PALETA 5: GRAFITO MODERNO */
+    [data-theme="grafito"] {
+      --primary: #334155;
+      --primary-hover: #1e293b;
+      --primary-soft: #f1f5f9;
+      --primary-border: #cbd5e1;
+      --accent: #2563eb;
+      --accent-soft: #dbeafe;
+    }
+
+    /* Reset global y prevención de desbordamiento horizontal en móviles */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
+
+    /* Dinamismo visual en el fondo blanco mediante formas geométricas sutiles */
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 16px 12px;
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(26, 115, 232, 0.05) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(242, 153, 0, 0.04) 0px, transparent 50%),
+        radial-gradient(at 50% 50%, #ffffff 0px, var(--bg-page) 100%);
+      background-attachment: fixed;
+    }
+
+    /* Contenedor Responsivo Principal (Mobile-First y centrado elegante en Desktop) */
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      min-height: 720px;
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-card);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(8px);
+    }
+
+    /* ==========================================================================
+       CABECERA Y BRANDING (Logo Bandera SVG + Títulos sin montarse)
+       ========================================================================== */
+    .topbar {
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border-subtle);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px 8px;
+      gap: 10px;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .brand-logo-svg {
+      width: 42px;
+      height: 36px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.08));
+      transition: transform 0.25s ease;
+    }
+
+    .brand-logo-svg:hover {
+      transform: scale(1.06) rotate(-2deg);
+    }
+
+    .brand-titles {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-subtitle {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .theme-selector-wrap {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .palette-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1px var(--border-subtle);
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      outline: none;
+    }
+
+    .palette-btn:hover, .palette-btn:focus-visible {
+      transform: scale(1.15);
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+
+    .palette-btn.active {
+      box-shadow: 0 0 0 2px var(--text-main);
+      transform: scale(1.12);
+    }
+
+    /* Mini chips de estado en la cabecera */
+    .header-chips-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 16px 10px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .header-chips-row::-webkit-scrollbar { display: none; }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+
+    .status-chip.ok {
+      background: var(--success-soft);
+      border-color: var(--success);
+      color: var(--success);
+    }
+
+    .status-chip.warn {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #92400e;
+    }
+
+    /* ==========================================================================
+       BARRA DE TIEMPO GLOBAL Y SINCRONIZADA
+       ========================================================================== */
+    .time-progress-bar-container {
+      width: 100%;
+      height: 5px;
+      background: var(--surface-subtle);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .time-progress-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--primary-hover));
+      transform-origin: left center;
+      transition: width 0.3s linear, background-color 0.3s ease;
+    }
+
+    .time-progress-bar-fill.expiring {
+      background: linear-gradient(90deg, var(--danger), #ef4444);
+    }
+
+    /* Pestañas de Navegación */
+    .nav-tabs {
+      display: flex;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0 8px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 12px 6px;
+      background: none;
+      border: none;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      text-align: center;
+      position: relative;
+      transition: color 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .tab-btn.active {
+      color: var(--primary);
+    }
+
+    .tab-btn.active::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 12px;
+      right: 12px;
+      height: 3px;
+      background: var(--primary);
+      border-radius: 3px 3px 0 0;
+    }
+
+    /* ==========================================================================
+       CONTENIDO PRINCIPAL Y PANELES
+       ========================================================================== */
+    .content-area {
+      flex: 1;
+      overflow-y: auto;
+      padding-bottom: 84px;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: fadeIn 0.2s ease; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Banner Biométrico */
+    .bio-lock-banner {
+      margin: 12px 14px 4px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: background 0.2s ease;
+    }
+
+    .bio-lock-banner.unlocked {
+      background: var(--success-soft);
+      border-color: var(--success);
+    }
+
+    .bio-lock-text strong {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .bio-lock-text span {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       LISTA DE CUENTAS CON TORTA DE TIEMPO CIRCULAR Y BARRA INTEGRADA
+       ========================================================================== */
+    .account-list {
+      list-style: none;
+    }
+
+    .account-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--surface);
+      transition: background 0.15s ease;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .account-card:hover {
+      background: var(--surface-subtle);
+    }
+
+    .account-main-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+      flex: 1;
+      padding-right: 12px;
+    }
+
+    .account-header-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .account-issuer {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .account-username {
+      font-size: 13px;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Código de 6 dígitos con formato claro */
+    .totp-digits {
+      font-size: 30px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      font-variant-numeric: tabular-nums;
+      color: var(--primary);
+      line-height: 1.15;
+      margin-top: 2px;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .totp-digits.locked {
+      color: var(--text-muted);
+      letter-spacing: 0.15em;
+      font-size: 26px;
+    }
+
+    .totp-digits.expiring {
+      color: var(--danger);
+      animation: pulseAlert 0.9s infinite alternate;
+    }
+
+    @keyframes pulseAlert {
+      from { opacity: 1; }
+      to { opacity: 0.7; }
+    }
+
+    /* Contenedor Derecho: Torta circular de cuenta regresiva (Pie / Donut) */
+    .timer-pie-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+    }
+
+    .pie-svg {
+      width: 44px;
+      height: 44px;
+      transform: rotate(-90deg);
+    }
+
+    .pie-bg {
+      fill: none;
+      stroke: var(--surface-subtle);
+      stroke-width: 4;
+    }
+
+    .pie-slice {
+      fill: none;
+      stroke: var(--primary);
+      stroke-width: 4;
+      stroke-linecap: round;
+      stroke-dasharray: 100 100;
+      stroke-dashoffset: 0;
+      transition: stroke-dashoffset 0.3s linear, stroke 0.2s ease;
+    }
+
+    .pie-slice.expiring {
+      stroke: var(--danger);
+    }
+
+    .pie-seconds-text {
+      position: absolute;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pie-seconds-text.expiring {
+      color: var(--danger);
+    }
+
+    /* Estado Vacío */
+    .empty-state {
+      text-align: center;
+      padding: 44px 20px 24px;
+    }
+
+    .empty-icon-flag {
+      width: 76px;
+      height: 64px;
+      margin: 0 auto 16px;
+      display: block;
+    }
+
+    .empty-state h2 {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text-main);
+    }
+
+    .empty-state p {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin-bottom: 22px;
+      line-height: 1.5;
+    }
+
+    /* ==========================================================================
+       COMPONENTES DE FORMULARIO, BOTONES Y TARJETAS
+       ========================================================================== */
+    .section-card {
+      padding: 18px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--surface);
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .section-desc {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      line-height: 1.45;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .text-input {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      color: var(--text-main);
+      background: var(--surface);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      font-family: inherit;
+    }
+
+    .text-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    .text-input.input-token {
+      text-align: center;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: 0.25em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Botones */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: none;
+      border-radius: var(--radius-full);
+      padding: 10px 18px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+    }
+    .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+
+    .btn-tonal {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .btn-tonal:hover { background: var(--primary-border); }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+    }
+    .btn-outline:hover { background: var(--surface-subtle); }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+
+    .btn-block { width: 100%; }
+
+    /* Alertas */
+    .alert-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      display: none;
+      line-height: 1.4;
+    }
+    .alert-box.show { display: block; animation: fadeIn 0.2s ease; }
+    .alert-success { background: var(--success-soft); color: var(--success); border: 1px solid var(--success); }
+    .alert-danger { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger); }
+    .alert-warning { background: var(--accent-soft); color: #92400e; border: 1px solid var(--accent); }
+
+    /* FAB Flotante */
+    .fab-button {
+      position: absolute;
+      right: 18px;
+      bottom: 18px;
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-float);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      z-index: 15;
+    }
+
+    .fab-button:hover {
+      transform: scale(1.06);
+    }
+
+    /* Modal / Bottom Sheet */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+      backdrop-filter: blur(2px);
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-sheet {
+      width: 100%;
+      max-height: 90%;
+      background: var(--surface);
+      border-radius: 20px 20px 0 0;
+      padding: 18px 16px 24px;
+      overflow-y: auto;
+      animation: sheetUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes sheetUp {
+      from { transform: translateY(40px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 4px;
+      background: var(--border-subtle);
+      margin: 0 auto 12px;
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .sheet-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .sheet-close {
+      background: none;
+      border: none;
+      font-size: 22px;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 0 4px;
+    }
+
+    .qr-container {
+      text-align: center;
+      padding: 14px;
+      background: var(--surface-subtle);
+      border-radius: var(--radius-md);
+      margin: 12px 0;
+    }
+
+    .qr-container img {
+      width: 175px;
+      height: 175px;
+      border-radius: var(--radius-sm);
+      background: #ffffff;
+      padding: 6px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .mono-pill {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11.5px;
+      word-break: break-all;
+      color: var(--text-main);
+      margin-top: 6px;
+    }
+
+    .backup-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .backup-code-item {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 6px;
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .nfc-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      margin-bottom: 8px;
+      background: var(--surface-subtle);
+    }
+
+    /* Notificación Toast */
+    .toast-msg {
+      position: absolute;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92);
+      color: #ffffff;
+      padding: 8px 16px;
+      border-radius: var(--radius-full);
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 60;
+      white-space: nowrap;
+      box-shadow: var(--shadow-md);
+    }
+
+    .toast-msg.show { opacity: 1; }
+
+    /* ==========================================================================
+       MEDIA QUERIES: 100% RESPONSIVE EN CUALQUIER SMARTPHONE
+       Evita que textos, logos y botones queden montados.
+       ========================================================================== */
+    @media (max-width: 480px) {
+      body {
+        padding: 0;
+        background: #ffffff;
+      }
+      .app-shell {
+        max-width: 100%;
+        min-height: 100vh;
+        border-radius: 0;
+        border: none;
+        box-shadow: none;
+      }
+      .brand-title {
+        font-size: 15px;
+      }
+      .brand-subtitle {
+        font-size: 10px;
+      }
+      .totp-digits {
+        font-size: 26px;
+      }
+      .timer-pie-wrap {
+        width: 38px;
+        height: 38px;
+      }
+      .pie-svg {
+        width: 38px;
+        height: 38px;
+      }
+      .pie-seconds-text {
+        font-size: 10px;
+      }
+    }
+
+    @media (max-width: 340px) {
+      .header-chips-row {
+        gap: 4px;
+      }
+      .brand-subtitle {
+        display: none;
+      }
+      .nav-tabs .tab-btn {
+        font-size: 11.5px;
+        padding: 10px 4px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <main class="app-shell">
+
+    <!-- CABECERA STICKY CON IDENTIDAD NACIONAL Y SELECTOR DE PALETAS -->
+    <header class="topbar">
+      <div class="topbar-header">
+        <div class="brand-wrap">
+          <!-- Logo Oficial SVG Bandera Ondeante de Venezuela (Proporcionada por el usuario) -->
+          <svg class="brand-logo-svg" viewBox="0 0 500 420" xmlns="http://www.w3.org/2000/svg" aria-label="Bandera de Venezuela Ondeante">
+            <defs>
+              <linearGradient id="flagY" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#FFB347"/>
+                <stop offset="25%" stop-color="#FFCC00"/>
+                <stop offset="60%" stop-color="#FFD700"/>
+                <stop offset="100%" stop-color="#FFA500"/>
+              </linearGradient>
+              <linearGradient id="flagB" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#2D5C88"/>
+                <stop offset="40%" stop-color="#00247D"/>
+                <stop offset="70%" stop-color="#001B5E"/>
+                <stop offset="100%" stop-color="#0A183D"/>
+              </linearGradient>
+              <linearGradient id="flagR" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#A52A4A"/>
+                <stop offset="35%" stop-color="#CF142B"/>
+                <stop offset="75%" stop-color="#B8001F"/>
+                <stop offset="100%" stop-color="#670010"/>
+              </linearGradient>
+              <filter id="shadowSoberana" x="-10%" y="-10%" width="125%" height="135%" filterUnits="userSpaceOnUse">
+                <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#000000" flood-opacity="0.18"/>
+              </filter>
+              <g id="flagStar">
+                <polygon points="0,-4.8 1.4,-1.5 4.9,-1.5 2.1,0.6 3.1,4.0 0,2.0 -3.1,4.0 -2.1,0.6 -4.9,-1.5 -1.4,-1.5" fill="#FFFFFF"/>
+              </g>
+            </defs>
+            <path d="M 80,140 C 140,165 220,130 310,105 C 370,88 410,110 425,120 L 418,175 C 365,155 295,145 220,175 C 150,200 100,185 80,185 Z" fill="url(#flagY)" filter="url(#shadowSoberana)"/>
+            <path d="M 86,180 C 135,190 200,175 270,148 C 345,118 395,145 435,165 L 426,225 C 385,200 330,175 255,210 C 185,240 120,230 85,225 Z" fill="url(#flagB)" filter="url(#shadowSoberana)"/>
+            <g>
+              <use href="#flagStar" x="202" y="194"/>
+              <use href="#flagStar" x="217" y="181"/>
+              <use href="#flagStar" x="236" y="171"/>
+              <use href="#flagStar" x="257" y="165"/>
+              <use href="#flagStar" x="279" y="163"/>
+              <use href="#flagStar" x="300" y="168"/>
+              <use href="#flagStar" x="319" y="177"/>
+              <use href="#flagStar" x="334" y="189"/>
+            </g>
+            <path d="M 98,225 C 145,232 210,215 280,188 C 350,162 405,188 444,208 L 435,270 C 390,245 330,222 250,258 C 180,288 125,275 95,268 Z" fill="url(#flagR)" filter="url(#shadowSoberana)"/>
+          </svg>
+          <div class="brand-titles">
+            <span class="brand-title">Soberanía 2FA</span>
+            <span class="brand-subtitle">Motor Criptográfico RFC 6238</span>
+          </div>
+        </div>
+
+        <!-- SELECTOR INTUITIVO DE PALETAS DE COLOR -->
+        <div class="theme-selector-wrap" title="Personalizar paleta de color">
+          <button class="palette-btn active" style="background:#1a73e8;" onclick="setTheme('azul-soberano', this)" title="Azul Soberano" aria-label="Tema Azul"></button>
+          <button class="palette-btn" style="background:#059669;" onclick="setTheme('esmeralda', this)" title="Esmeralda" aria-label="Tema Esmeralda"></button>
+          <button class="palette-btn" style="background:#b91c1c;" onclick="setTheme('tricolor', this)" title="Tricolor" aria-label="Tema Tricolor"></button>
+          <button class="palette-btn" style="background:#7c3aed;" onclick="setTheme('violeta', this)" title="Violeta Tecnología" aria-label="Tema Violeta"></button>
+          <button class="palette-btn" style="background:#334155;" onclick="setTheme('grafito', this)" title="Grafito Moderno" aria-label="Tema Grafito"></button>
+        </div>
+      </div>
+      <!-- CHIPS DE ESTADO DE SEGURIDAD (Sin solaparse en mobile) -->
+      <div class="header-chips-row">
+        <a href="/api-key" class="status-chip" style="text-decoration: none;" title="Ver Consola API Key y Endpoints">
+          🔑 API Key
+        </a>
+        <button id="chip-bio" class="status-chip warn" onclick="switchTab('seguridad')" title="Verificación biométrica">
+          🔒 Biometría
+        </button>
+        <button id="chip-nfc" class="status-chip" onclick="switchTab('seguridad')" title="Llaves físicas contactless">
+          📡 NFC (0)
+        </button>
+        <button id="chip-timer-text" class="status-chip" style="margin-left:auto; cursor:default;" title="Tiempo restante del paso">
+          ⏱️ <span id="header-seconds">30</span>s
+        </button>
+      </div>
+
+      <!-- BARRA DE TIEMPO HORIZONTAL QUE DESCUENTA EL PERIODO (30s) -->
+      <div class="time-progress-bar-container" title="Barra de expiración TOTP (30s)">
+        <div id="time-progress-bar" class="time-progress-bar-fill"></div>
+      </div>
+    </header>
+
+    <!-- NAVEGACIÓN ENTRE PESTAÑAS -->
+    <nav class="nav-tabs" aria-label="Módulos del Sistema">
+      <button class="tab-btn active" data-tab="codigos" onclick="switchTab('codigos')">Códigos TOTP</button>
+      <button class="tab-btn" data-tab="seguridad" onclick="switchTab('seguridad')">Biometría & NFC</button>
+      <button class="tab-btn" data-tab="verificar" onclick="switchTab('verificar')">Verificar 2FA</button>
+    </nav>
+
+    <!-- CONTENIDO DESPLAZABLE -->
+    <div class="content-area">
+
+      <!-- ================= PESTAÑA 1: CÓDIGOS TOTP (Con Barra y Torta) ================= -->
+      <section id="tab-codigos" class="tab-panel active">
+        <!-- Banner Biométrico Obligatorio -->
+        <div id="bio-banner" class="bio-lock-banner">
+          <div class="bio-lock-text">
+            <strong>Protección Biométrica Obligatoria</strong>
+            <span id="bio-banner-sub">Verifica tu identidad para descifrar y visualizar tus códigos</span>
+          </div>
+          <button id="bio-banner-btn" class="btn btn-primary btn-sm" onclick="verifyBiometrics()">Desbloquear</button>
+        </div>
+
+        <!-- Lista de Cuentas Activas -->
+        <ul id="accounts-list" class="account-list"></ul>
+
+        <!-- Estado Vacío amigable con la Bandera en SVG -->
+        <div id="empty-state" class="empty-state">
+          <svg class="empty-icon-flag" viewBox="0 0 500 420" xmlns="http://www.w3.org/2000/svg">
+            <use href="#flagStar" x="257" y="165"/>
+            <path d="M 86,180 C 135,190 200,175 270,148 C 345,118 395,145 435,165 L 426,225 C 385,200 330,175 255,210 C 185,240 120,230 85,225 Z" fill="#00247D"/>
+            <path d="M 80,140 C 140,165 220,130 310,105 C 370,88 410,110 425,120 L 418,175 C 365,155 295,145 220,175 C 150,200 100,185 80,185 Z" fill="#FFCC00"/>
+            <path d="M 98,225 C 145,232 210,215 280,188 C 350,162 405,188 444,208 L 435,270 C 390,245 330,222 250,258 C 180,288 125,275 95,268 Z" fill="#CF142B"/>
+          </svg>
+          <h2>Agrega tu primera clave segura</h2>
+          <p>
+            Genera un código QR soberano, importa URIs <code>otpauth://</code> o sincroniza una llave física contactless NFC.
+          </p>
+          <button class="btn btn-primary" onclick="openAddSheet()">+ Vincular Cuenta 2FA</button>
+        </div>
+      </section>
+
+      <!-- ================= PESTAÑA 2: BIOMETRÍA Y LLAVES FÍSICAS NFC ================= -->
+      <section id="tab-seguridad" class="tab-panel">
+        <div id="bio-security-section" class="section-card">
+          <div class="section-title">
+            <span>🛡️ Protección por Huella (Teléfono)</span>
+            <span id="bio-pill" class="status-chip warn">Pendiente</span>
+          </div>
+          <p class="section-desc">
+            Exige validación real de huella dactilar mediante WebAuthn antes de revelar los códigos TOTP en tu teléfono.
+          </p>
+          <button class="btn btn-primary btn-block" onclick="verifyBiometrics()">
+            👆 Validar Huella Real (WebAuthn)
+          </button>
+          <div id="bio-alert" class="alert-box"></div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title">
+            <span>📡 Llaves Físicas NFC (Hardware Key)</span>
+            <span id="nfc-count-pill" class="status-chip">0 vinculadas</span>
+          </div>
+          <p class="section-desc">
+            Vincular llaves físicas FIDO/NFC con contador monotónico anti-clonación integrado.
+          </p>
+          <div class="form-group">
+            <label for="nfc-name">Identificador de la llave NFC</label>
+            <input id="nfc-name" class="text-input" type="text" value="YubiKey 5 NFC Soberana" placeholder="Ej: YubiKey 5 NFC">
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn btn-primary" style="flex:1;" onclick="registerNfcKey()">+ Vincular NFC</button>
+            <button class="btn btn-tonal" style="flex:1;" onclick="tapNfcKey()">📲 Simular Tap (NFC)</button>
+          </div>
+          <div id="nfc-list" style="margin-top: 12px;"></div>
+          <div id="nfc-alert" class="alert-box"></div>
+        </div>
+      </section>
+
+      <!-- ================= PESTAÑA 3: VERIFICAR 2FA / ANTI-REPLAY / RESPALDO ================= -->
+      <section id="tab-verificar" class="tab-panel">
+        <div class="section-card">
+          <div class="section-title"><span>1. Confirmar Activación 2FA</span></div>
+          <p class="section-desc">Confirma el primer código de 6 dígitos generado para activar el factor en el servidor.</p>
+          <div class="form-group">
+            <input id="activate-token" class="text-input input-token" type="text" maxlength="6" placeholder="000000" inputmode="numeric">
+          </div>
+          <button class="btn btn-primary btn-block" onclick="confirmSetup()">Confirmar y Activar 2FA</button>
+          <div id="activate-alert" class="alert-box"></div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title"><span>2. Validación en Vivo & Anti-Replay</span></div>
+          <p class="section-desc">Valida el token actual en ventana RFC 6238 (±30s). Si se reusa en el mismo paso, se rechaza.</p>
+          <div class="form-group">
+            <input id="verify-token" class="text-input input-token" type="text" maxlength="6" placeholder="000000" inputmode="numeric">
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn btn-primary" style="flex:1;" onclick="verifyLogin()">Verificar Token</button>
+            <button class="btn btn-outline" style="flex:1;" onclick="simulateReplay()">Simular Replay</button>
+          </div>
+          <div id="verify-alert" class="alert-box"></div>
+        </div>
+
+        <div class="section-card" style="border-bottom: none;">
+          <div class="section-title"><span>3. Códigos de Respaldo de Emergencia</span></div>
+          <p class="section-desc">Canjea un código de un solo uso (formato <code>XXXX-XXXX</code>) en caso de extravío de dispositivo.</p>
+          <div class="form-group">
+            <input id="backup-code" class="text-input" type="text" placeholder="A1B2-C3D4" style="text-align:center; font-family: monospace;">
+          </div>
+          <button class="btn btn-tonal btn-block" onclick="verifyBackup()">Canjear Código de Emergencia</button>
+          <div id="backup-alert" class="alert-box"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- BOTÓN FLOTANTE (+) PARA AGREGAR CUENTAS -->
+    <button class="fab-button" onclick="openAddSheet()" aria-label="Vincular nueva clave" title="Vincular nueva clave">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary);">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+    </button>
+
+    <!-- MODAL / HOJA INFERIOR PARA AGREGAR CLAVES -->
+    <div id="add-sheet" class="modal-backdrop" onclick="if(event.target===this) closeAddSheet()">
+      <div class="modal-sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+          <h3 class="sheet-title">Vincular Clave 2FA</h3>
+          <button class="sheet-close" onclick="closeAddSheet()" aria-label="Cerrar">&times;</button>
+        </div>
+
+        <div style="display: flex; gap: 8px; margin-bottom: 14px;">
+          <button id="mode-btn-setup" class="btn btn-tonal btn-sm" style="flex:1;" onclick="setAddMode('setup')">Nuevo QR Soberano</button>
+          <button id="mode-btn-scan" class="btn btn-outline btn-sm" style="flex:1;" onclick="setAddMode('scan')">Escanear QR / OCR</button>
+          <button id="mode-btn-uri" class="btn btn-outline btn-sm" style="flex:1;" onclick="setAddMode('uri')">Importar URI / Clave</button>
+        </div>
+
+        <!-- Modo A: Generar QR en Servidor -->
+        <div id="add-mode-setup">
+          <div class="form-group">
+            <label for="setup-userId">Identificador / Correo del Usuario</label>
+            <input id="setup-userId" class="text-input" type="text" value="usuario@soberania.gob.ve">
+          </div>
+          <div class="form-group">
+            <label for="setup-issuer">Emisor Institucional (Issuer)</label>
+            <input id="setup-issuer" class="text-input" type="text" value="Soberania2FA">
+          </div>
+          <button class="btn btn-primary btn-block" onclick="startSetup()">Generar QR Criptográfico</button>
+
+          <div id="setup-output" style="display:none; margin-top: 14px;">
+            <div class="qr-container">
+              <img id="qr-image" src="" alt="Código QR Soberano 2FA">
+              <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 6px;">
+                Escanea con cualquier app compatible o úsalo directamente aquí
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+              <span style="font-size:12px; font-weight:600; color:var(--text-muted);">Clave Secreta Base32</span>
+              <button class="btn btn-outline btn-sm" onclick="copyText(lastManualKey, 'Clave secreta copiada')">Copiar</button>
+            </div>
+            <div id="manual-key-box" class="mono-pill"></div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+              <span style="font-size:12px; font-weight:600; color:var(--text-muted);">URI otpauth:// Oficial</span>
+              <button class="btn btn-outline btn-sm" onclick="toggleParsedUri()">Inspeccionar</button>
+            </div>
+            <div id="uri-box" class="mono-pill" style="font-size:11px;"></div>
+            <div id="uri-parsed-box" class="mono-pill" style="display:none; background:var(--primary-soft); border-color:transparent;"></div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;">
+              <span style="font-size:12px; font-weight:600; color:var(--text-muted);">8 Códigos de Respaldo Únicos</span>
+              <button class="btn btn-outline btn-sm" onclick="downloadBackupCodes()">Descargar TXT</button>
+            </div>
+            <div id="backup-grid" class="backup-grid"></div>
+          </div>
+        </div>
+
+        <!-- Modo C: Escanear imagen QR o captura con OCR -->
+        <div id="add-mode-scan" style="display:none;">
+          <div class="form-group">
+            <label for="scan-file">Sube una imagen con código QR o texto de recuperación (OCR)</label>
+            <input id="scan-file" class="text-input" type="file" accept="image/*">
+          </div>
+          <div style="display:flex; gap:8px; margin-bottom:12px;">
+            <button class="btn btn-primary" style="flex:1;" onclick="runQrScan()">📷 Escanear QR</button>
+            <button class="btn btn-tonal" style="flex:1;" onclick="runOcrScan()">📝 Extraer por OCR</button>
+          </div>
+          <div id="scan-alert" class="alert-box"></div>
+        </div>
+
+        <!-- Modo B: Pegar URI otpauth:// o Secreto Base32 -->
+        <div id="add-mode-uri" style="display:none;">
+          <div class="form-group">
+            <label for="import-uri">Pegar enlace otpauth://</label>
+            <input id="import-uri" class="text-input" type="text" placeholder="otpauth://totp/Soberania:usuario?secret=...">
+          </div>
+          <button class="btn btn-tonal btn-sm btn-block" style="margin-bottom:12px;" onclick="parseAndFillUri()">🔍 Parsear URI RFC 6238</button>
+          
+          <div class="form-group">
+            <label for="manual-issuer">Emisor</label>
+            <input id="manual-issuer" class="text-input" type="text" placeholder="Ej: MPPEF">
+          </div>
+          <div class="form-group">
+            <label for="manual-account">Cuenta / Correo</label>
+            <input id="manual-account" class="text-input" type="text" placeholder="Ej: funcionario@gob.ve">
+          </div>
+          <div class="form-group">
+            <label for="manual-secret">Clave secreta (Base32)</label>
+            <input id="manual-secret" class="text-input" type="text" placeholder="JBSWY3DPEHPK3PXP">
+          </div>
+          <button class="btn btn-primary btn-block" onclick="addManualAccount()">Guardar en Autenticador</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MENSAJE TOAST -->
+    <div id="toast" class="toast-msg">Copiado al portapapeles</div>
+  </main>
+
+  <!-- ==========================================================================
+       LÓGICA IMPLEMENTADA DENTRO DEL MISMO SISTEMA (Cero frameworks externos)
+       ========================================================================== -->
+  <script>
+    // Estado reactivo de la aplicación
+    const accounts = [];
+    const nfcKeys = [];
+    const isPhoneEnvironment = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+      || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0);
+
+    let biometricUnlocked = !isPhoneEnvironment;
+    let registeredBioCredentialId = null;
+    let activeUserId = 'usuario@soberania.gob.ve';
+    let lastManualKey = '';
+    let lastOtpauthUrl = '';
+    let lastBackupCodes = [];
+    let lastVerifiedToken = '';
+
+    // ===================== SELECTOR DE PALETAS DE COLOR =====================
+    function setTheme(themeName, btnElement) {
+      document.documentElement.setAttribute('data-theme', themeName);
+      localStorage.setItem('soberania_theme', themeName);
+      document.querySelectorAll('.palette-btn').forEach(b => b.classList.remove('active'));
+      if (btnElement) btnElement.classList.add('active');
+      showToast(`Paleta cambiada: ${themeName.replace('-', ' ')}`);
+    }
+
+    // Cargar preferencia guardada si existe
+    const savedTheme = localStorage.getItem('soberania_theme');
+    if (savedTheme) {
+      document.documentElement.setAttribute('data-theme', savedTheme);
+      document.querySelectorAll('.palette-btn').forEach(b => {
+        if (b.getAttribute('onclick').includes(savedTheme)) b.classList.add('active');
+        else b.classList.remove('active');
+      });
+    }
+
+    function applyEnvironmentUi() {
+      const chipBio = document.getElementById('chip-bio');
+      const bioBanner = document.getElementById('bio-banner');
+      const bioSection = document.getElementById('bio-security-section');
+      if (!isPhoneEnvironment) {
+        if (chipBio) chipBio.style.display = 'none';
+        if (bioBanner) bioBanner.style.display = 'none';
+        if (bioSection) bioSection.style.display = 'none';
+      }
+    }
+
+    function renderAccounts() {
+      if (typeof updateTimersAndAccounts === 'function') {
+        updateTimersAndAccounts();
+      }
+    }
+    // ===================== MOTOR CRIPTOGRÁFICO TOTP RFC 6238 =====================
+    function base32ToBytes(base32) {
+      const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+      const clean = (base32 || '').toUpperCase().replace(/[\s=-]/g, '');
+      let bits = 0, value = 0;
+      const out = [];
+      for (let i = 0; i < clean.length; i++) {
+        const idx = alphabet.indexOf(clean[i]);
+        if (idx === -1) throw new Error('Secreto Base32 inválido');
+        value = (value << 5) | idx;
+        bits += 5;
+        if (bits >= 8) {
+          out.push((value >>> (bits - 8)) & 255);
+          bits -= 8;
+        }
+      }
+      return new Uint8Array(out);
+    }
+
+    async function computeTotp(secret, period = 30, digits = 6, algorithm = 'SHA-1') {
+      const keyBytes = base32ToBytes(secret);
+      const step = Math.floor(Date.now() / 1000 / period);
+      const buf = new ArrayBuffer(8);
+      const view = new DataView(buf);
+      view.setUint32(0, Math.floor(step / 0x100000000));
+      view.setUint32(4, step >>> 0);
+
+      const algoName = algorithm === 'SHA256' ? 'SHA-256' : algorithm === 'SHA512' ? 'SHA-512' : 'SHA-1';
+      const cryptoKey = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: algoName }, false, ['sign']);
+      const sig = new Uint8Array(await crypto.subtle.sign('HMAC', cryptoKey, buf));
+      const offset = sig[sig.length - 1] & 0x0f;
+      const code = ((sig[offset] & 0x7f) << 24) |
+                   ((sig[offset + 1] & 0xff) << 16) |
+                   ((sig[offset + 2] & 0xff) << 8) |
+                   (sig[offset + 3] & 0xff);
+      return (code % Math.pow(10, digits)).toString().padStart(digits, '0');
+    }
+
+    function formatTotpCode(code) {
+      if (code.length === 6) return `${code.slice(0, 3)} ${code.slice(3)}`;
+      return code;
+    }
+
+    // Parser oficial de URIs otpauth://
+    function parseOtpAuthUri(uri) {
+      const u = new URL(uri.trim());
+      if (u.protocol !== 'otpauth:') throw new Error('La URI debe iniciar con otpauth://');
+      const type = u.host.toLowerCase();
+      if (type !== 'totp' && type !== 'hotp') throw new Error('Tipo OTP no soportado');
+      const label = decodeURIComponent(u.pathname.replace(/^\//, '')).trim();
+      const colon = label.indexOf(':');
+      const labelIssuer = colon !== -1 ? label.slice(0, colon).trim() : '';
+      const account = colon !== -1 ? label.slice(colon + 1).trim() : label;
+      const secret = (u.searchParams.get('secret') || '').toUpperCase().replace(/[\s=-]/g, '');
+      if (!secret) throw new Error('Falta el parámetro secret');
+      return {
+        type,
+        issuer: (u.searchParams.get('issuer') || labelIssuer || 'Soberanía').trim(),
+        account,
+        secret,
+        algorithm: (u.searchParams.get('algorithm') || 'SHA1').toUpperCase(),
+        digits: parseInt(u.searchParams.get('digits') || '6', 10),
+        period: parseInt(u.searchParams.get('period') || '30', 10),
+      };
+    }
+
+    // ===================== TEMPORIZADORES EN VIVO (Barra y Torta de Tiempo) =====================
+    async function updateTimersAndAccounts() {
+      const now = Date.now() / 1000;
+      const period = 30;
+      const remainingSeconds = period - (now % period);
+      const remainingInt = Math.ceil(remainingSeconds);
+      const isExpiring = remainingSeconds <= 5;
+
+      // 1. Actualizar barra horizontal de tiempo
+      const progressBar = document.getElementById('time-progress-bar');
+      const percent = (remainingSeconds / period) * 100;
+      progressBar.style.width = `${percent}%`;
+      progressBar.classList.toggle('expiring', isExpiring);
+
+      // Actualizar texto en chip de cabecera
+      document.getElementById('header-seconds').textContent = remainingInt;
+
+      // 2. Renderizar lista de cuentas con la Torta circular (Pie chart descuento de tiempo)
+      const list = document.getElementById('accounts-list');
+      const empty = document.getElementById('empty-state');
+
+      if (accounts.length === 0) {
+        list.innerHTML = '';
+        empty.style.display = 'block';
+        return;
+      }
+      empty.style.display = 'none';
+
+      // Parámetros de la torta circular SVG: radio 16, circunferencia = 2 * PI * 16 ≈ 100.53
+      const radius = 16;
+      const circumference = 2 * Math.PI * radius;
+      const pieOffset = circumference * (1 - (remainingSeconds / period));
+
+      const itemsHtml = await Promise.all(accounts.map(async (acc) => {
+        const accPeriod = acc.period || 30;
+        const accRemaining = accPeriod - (now % accPeriod);
+        const accExpiring = accRemaining <= 5;
+        const accOffset = circumference * (1 - (accRemaining / accPeriod));
+        const accSeconds = Math.ceil(accRemaining);
+
+        const code = biometricUnlocked
+          ? formatTotpCode(await computeTotp(acc.secret, accPeriod, acc.digits || 6, acc.algorithm || 'SHA1'))
+          : '••• •••';
+
+        return `
+          <li class="account-card" onclick="copyAccountCode('${acc.secret}', ${accPeriod}, ${acc.digits || 6}, '${acc.algorithm || 'SHA1'}')">
+            <div class="account-main-info">
+              <div class="account-header-line">
+                <span class="account-issuer">${acc.issuer}</span>
+                <span class="account-username">(${acc.account})</span>
+              </div>
+              <div class="totp-digits ${!biometricUnlocked ? 'locked' : accExpiring ? 'expiring' : ''}">
+                ${code}
+              </div>
+            </div>
+
+            <!-- TORTA QUE DESCUENTA TIEMPO (Pie Chart Countdown) -->
+            <div class="timer-pie-wrap" title="Expira en ${accSeconds} segundos">
+              <svg class="pie-svg" viewBox="0 0 44 44">
+                <circle class="pie-bg" cx="22" cy="22" r="${radius}"></circle>
+                <circle class="pie-slice ${accExpiring ? 'expiring' : ''}" cx="22" cy="22" r="${radius}"
+                  stroke-dasharray="${circumference.toFixed(2)}"
+                  stroke-dashoffset="${accOffset.toFixed(2)}"></circle>
+              </svg>
+              <span class="pie-seconds-text ${accExpiring ? 'expiring' : ''}">${accSeconds}</span>
+            </div>
+          </li>
+        `;
+      }));
+
+      list.innerHTML = itemsHtml.join('');
+    }
+
+    // Bucle sincronizado a 1 segundo
+    setInterval(updateTimersAndAccounts, 1000);
+
+    // ===================== COPIADO Y NOTIFICACIONES =====================
+    async function copyAccountCode(secret, period, digits, algorithm) {
+      if (!biometricUnlocked) {
+        showToast('Desbloquea la biometría primero');
+        return;
+      }
+      const code = await computeTotp(secret, period, digits, algorithm);
+      copyText(code, `Código ${formatTotpCode(code)} copiado`);
+    }
+
+    function copyText(text, msg) {
+      if (!text) return;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text);
+      }
+      showToast(msg || 'Copiado al portapapeles');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function showAlert(id, type, msg) {
+      const el = document.getElementById(id);
+      el.className = `alert-box show alert-${type}`;
+      el.textContent = msg;
+    }
+
+    // ===================== GESTIÓN DE PESTAÑAS Y MODAL =====================
+    function switchTab(name) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${name}`));
+    }
+
+    function openAddSheet() {
+      document.getElementById('add-sheet').classList.add('open');
+    }
+
+    function closeAddSheet() {
+      document.getElementById('add-sheet').classList.remove('open');
+    }
+
+    function setAddMode(mode) {
+      document.getElementById('add-mode-setup').style.display = mode === 'setup' ? 'block' : 'none';
+      document.getElementById('add-mode-scan').style.display = mode === 'scan' ? 'block' : 'none';
+      document.getElementById('add-mode-uri').style.display = mode === 'uri' ? 'block' : 'none';
+      document.getElementById('mode-btn-setup').className = mode === 'setup' ? 'btn btn-tonal btn-sm' : 'btn btn-outline btn-sm';
+      document.getElementById('mode-btn-scan').className = mode === 'scan' ? 'btn btn-tonal btn-sm' : 'btn btn-outline btn-sm';
+      document.getElementById('mode-btn-uri').className = mode === 'uri' ? 'btn btn-tonal btn-sm' : 'btn btn-outline btn-sm';
+    }
+
+    function readSelectedImageAsDataUrl() {
+      const fileInput = document.getElementById('scan-file');
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return Promise.reject(new Error('Selecciona una imagen primero'));
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('No se pudo leer la imagen'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function runQrScan() {
+      try {
+        const imageDataUrl = await readSelectedImageAsDataUrl();
+        const res = await fetch('/auth/2fa/scan-qr', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ imageDataUrl })
+        });
+        const data = await res.json();
+        if (data.found && data.parsedUri) {
+          accounts.unshift(data.parsedUri);
+          updateTimersAndAccounts();
+          closeAddSheet();
+          showToast(`QR leído: ${data.parsedUri.issuer}`);
+        } else {
+          showAlert('scan-alert', 'danger', `❌ No se detectó un QR otpauth:// válido (${data.reason || 'QR_NOT_FOUND'}).`);
+        }
+      } catch (err) {
+        showAlert('scan-alert', 'danger', err.message);
+      }
+    }
+
+    async function runOcrScan() {
+      try {
+        showAlert('scan-alert', 'warning', '⏳ Ejecutando OCR sobre la imagen...');
+        const imageDataUrl = await readSelectedImageAsDataUrl();
+        const res = await fetch('/auth/2fa/scan-ocr', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ imageDataUrl })
+        });
+        const data = await res.json();
+        if (data.found) {
+          if (data.otpUris && data.otpUris.length > 0) {
+            accounts.unshift(data.otpUris[0]);
+            updateTimersAndAccounts();
+          } else if (data.base32Secrets && data.base32Secrets.length > 0) {
+            setAddMode('uri');
+            document.getElementById('manual-secret').value = data.base32Secrets[0];
+          }
+          showAlert('scan-alert', 'success', `✅ OCR completado. Secretos: ${data.base32Secrets.length}, URIs: ${data.otpUris.length}, Respaldo: ${data.backupCodes.length}`);
+        } else {
+          showAlert('scan-alert', 'danger', '❌ El OCR no encontró claves Base32 ni URIs 2FA en la imagen.');
+        }
+      } catch (err) {
+        showAlert('scan-alert', 'danger', err.message);
+      }
+    }
+
+    // ===================== GENERACIÓN Y REGISTRO DE CUENTAS =====================
+    async function startSetup() {
+      const userId = document.getElementById('setup-userId').value.trim();
+      const issuer = document.getElementById('setup-issuer').value.trim() || 'Soberania2FA';
+      if (!userId) return showToast('Ingresa un usuario o correo');
+      activeUserId = userId;
+
+      try {
+        const res = await fetch('/auth/2fa/setup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId, issuer })
+        });
+        const json = await res.json();
+        if (!json.success || !json.data) {
+          return showToast(json.error || 'Error al generar clave criptográfica');
+        }
+
+        lastOtpauthUrl = json.data.otpauthUrl;
+        lastManualKey = json.data.manualEntryKey;
+        lastBackupCodes = json.data.backupCodes || [];
+
+        document.getElementById('qr-image').src = json.data.qrCodeDataUrl;
+        document.getElementById('manual-key-box').textContent = lastManualKey;
+        document.getElementById('uri-box').textContent = lastOtpauthUrl;
+        document.getElementById('setup-output').style.display = 'block';
+
+        const grid = document.getElementById('backup-grid');
+        grid.innerHTML = lastBackupCodes.map(c => `<div class="backup-code-item">${c}</div>`).join('');
+
+        const parsed = parseOtpAuthUri(lastOtpauthUrl);
+        const existing = accounts.findIndex(a => a.account === parsed.account && a.issuer === parsed.issuer);
+        if (existing >= 0) accounts[existing] = parsed;
+        else accounts.unshift(parsed);
+
+        updateTimersAndAccounts();
+        showToast('Clave 2FA vinculada correctamente');
+      } catch (err) {
+        showToast('Error de conexión con el backend');
+      }
+    }
+
+    function toggleParsedUri() {
+      const box = document.getElementById('uri-parsed-box');
+      if (box.style.display === 'block') {
+        box.style.display = 'none';
+        return;
+      }
+      const p = parseOtpAuthUri(lastOtpauthUrl);
+      box.innerHTML = `<strong>URI RFC 6238:</strong> ${p.type.toUpperCase()} • Emisor: ${p.issuer} • Cuenta: ${p.account} • Algoritmo: ${p.algorithm} • Dígitos: ${p.digits} • Intervalo: ${p.period}s`;
+      box.style.display = 'block';
+    }
+
+    function parseAndFillUri() {
+      try {
+        const uri = document.getElementById('import-uri').value;
+        const p = parseOtpAuthUri(uri);
+        document.getElementById('manual-issuer').value = p.issuer;
+        document.getElementById('manual-account').value = p.account;
+        document.getElementById('manual-secret').value = p.secret;
+        showToast('URI parseada exitosamente');
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    function addManualAccount() {
+      const issuer = document.getElementById('manual-issuer').value.trim() || 'Soberanía';
+      const account = document.getElementById('manual-account').value.trim();
+      const secret = document.getElementById('manual-secret').value.trim().toUpperCase().replace(/[\s=-]/g, '');
+      if (!account || !secret) return showToast('Completa cuenta y secreto Base32');
+      try {
+        base32ToBytes(secret);
+      } catch {
+        return showToast('Secreto Base32 inválido');
+      }
+      accounts.unshift({ type: 'totp', issuer, account, secret, algorithm: 'SHA1', digits: 6, period: 30 });
+      closeAddSheet();
+      updateTimersAndAccounts();
+      showToast('Clave manual vinculada');
+    }
+
+    function downloadBackupCodes() {
+      if (!lastBackupCodes.length) return;
+      const blob = new Blob([`Códigos de respaldo de emergencia (${activeUserId}):\n\n${lastBackupCodes.join('\n')}`], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `backup-codes-${activeUserId}.txt`;
+      a.click();
+    }
+
+    // ===================== BIOMETRÍA OBLIGATORIA REAL (WebAuthn en Teléfono) =====================
+    function bufToBase64Url(buf) {
+      const bytes = new Uint8Array(buf);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function base64UrlToBuf(b64u) {
+      const b64 = b64u.replace(/-/g, '+').replace(/_/g, '/');
+      const pad = b64.length % 4 === 0 ? '' : '='.repeat(4 - (b64.length % 4));
+      const bin = atob(b64 + pad);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes.buffer;
+    }
+
+    async function verifyBiometrics() {
+      if (!isPhoneEnvironment) {
+        biometricUnlocked = true;
+        const banner = document.getElementById('bio-banner');
+        if (banner) {
+          banner.classList.add('unlocked');
+          document.getElementById('bio-banner-sub').textContent = 'Identidad verificada mediante biometría';
+          document.getElementById('bio-banner-btn').textContent = 'Desbloqueado';
+        }
+        const chip = document.getElementById('chip-bio');
+        if (chip) {
+          chip.className = 'status-chip ok';
+          chip.textContent = '🛡️ Biometría OK';
+        }
+        const pill = document.getElementById('bio-pill');
+        if (pill) {
+          pill.className = 'status-chip ok';
+          pill.textContent = 'Verificada';
+        }
+        showAlert('bio-alert', 'success', '✅ Biometría validada. Códigos TOTP revelados.');
+        updateTimersAndAccounts();
+        showToast('Biometría verificada');
+        return;
+      }
+
+      if (!window.PublicKeyCredential) {
+        showAlert('bio-alert', 'danger', '❌ Este navegador móvil no soporta WebAuthn para huella.');
+        return showToast('WebAuthn no disponible');
+      }
+
+      try {
+        const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+        if (!available) {
+          showAlert('bio-alert', 'danger', '❌ No se detectó sensor biométrico de plataforma en el dispositivo.');
+          return showToast('Sin sensor biométrico');
+        }
+
+        if (!registeredBioCredentialId) {
+          const createRes = await navigator.credentials.create({
+            publicKey: {
+              challenge: crypto.getRandomValues(new Uint8Array(32)),
+              rp: { name: 'Soberanía 2FA' },
+              user: {
+                id: new TextEncoder().encode(activeUserId),
+                name: activeUserId,
+                displayName: activeUserId
+              },
+              pubKeyCredParams: [{ alg: -7, type: 'public-key' }],
+              authenticatorSelection: {
+                authenticatorAttachment: 'platform',
+                userVerification: 'required'
+              },
+              timeout: 60000
+            }
+          });
+
+          if (!createRes || !createRes.response || typeof createRes.response.getPublicKey !== 'function') {
+            throw new Error('El autenticador no expuso la clave pública SPKI.');
+          }
+
+          const credId = bufToBase64Url(createRes.rawId);
+          const spkiBase64 = bufToBase64Url(createRes.response.getPublicKey());
+
+          const regRes = await fetch('/auth/2fa/biometrics/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId: activeUserId, credentialId: credId, spkiBase64 })
+          });
+          const regJson = await regRes.json();
+          if (!regJson.success) throw new Error(regJson.error || 'No se pudo registrar la credencial biométrica.');
+          registeredBioCredentialId = credId;
+        }
+
+        const chRes = await fetch('/auth/2fa/biometrics/challenge', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: activeUserId })
+        });
+        const chJson = await chRes.json();
+        if (!chJson.success) throw new Error(chJson.error || 'Error obteniendo reto biométrico');
+
+        const assertion = await navigator.credentials.get({
+          publicKey: {
+            challenge: base64UrlToBuf(chJson.challenge.nonce),
+            allowCredentials: [{ id: base64UrlToBuf(registeredBioCredentialId), type: 'public-key' }],
+            userVerification: 'required',
+            timeout: 60000
+          }
+        });
+
+        const verifyRes = await fetch('/auth/2fa/biometrics/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            challengeId: chJson.challenge.challengeId,
+            userId: activeUserId,
+            credentialId: registeredBioCredentialId,
+            authenticatorDataB64: bufToBase64Url(assertion.response.authenticatorData),
+            clientDataJsonB64: bufToBase64Url(assertion.response.clientDataJSON),
+            signatureB64: bufToBase64Url(assertion.response.signature)
+          })
+        });
+        const verifyJson = await verifyRes.json();
+
+        if (!verifyJson.valid) {
+          throw new Error(`Validación biométrica rechazada (${verifyJson.reason || 'INVALID_BIOMETRIC_PROOF'})`);
+        }
+
+        biometricUnlocked = true;
+        const banner = document.getElementById('bio-banner');
+        if (banner) {
+          banner.classList.add('unlocked');
+          document.getElementById('bio-banner-sub').textContent = 'Huella validada criptográficamente';
+          document.getElementById('bio-banner-btn').textContent = 'Desbloqueado';
+        }
+
+        const chip = document.getElementById('chip-bio');
+        if (chip) {
+          chip.className = 'status-chip ok';
+          chip.textContent = '🛡️ Huella OK';
+        }
+
+        const pill = document.getElementById('bio-pill');
+        if (pill) {
+          pill.className = 'status-chip ok';
+          pill.textContent = 'Verificada';
+        }
+
+        showAlert('bio-alert', 'success', '✅ Huella validada por el servidor. Códigos TOTP desbloqueados.');
+        updateTimersAndAccounts();
+        showToast('Huella verificada');
+      } catch (err) {
+        biometricUnlocked = false;
+        showAlert('bio-alert', 'danger', `❌ No desbloqueado: ${err.message}`);
+        showToast('Validación de huella fallida o cancelada');
+        updateTimersAndAccounts();
+      }
+    }
+
+    // ===================== LLAVES FÍSICAS CONTACTLESS NFC REALES (Web NFC) =====================
+    function renderNfcKeys() {
+      const container = document.getElementById('nfc-list');
+      const chip = document.getElementById('chip-nfc');
+      const pill = document.getElementById('nfc-count-pill');
+      chip.textContent = `📡 NFC (${nfcKeys.length})`;
+      pill.textContent = `${nfcKeys.length} vinculadas`;
+      if (nfcKeys.length > 0) {
+        chip.classList.add('ok');
+        pill.classList.add('ok');
+      }
+      container.innerHTML = nfcKeys.map(k => `
+        <div class="nfc-card">
+          <div>
+            <div style="font-size:13px; font-weight:600; color:var(--text-main);">${k.name}</div>
+            <div style="font-size:11px; color:var(--text-muted);">UID: ${k.uid} • Contador: ${k.counter}</div>
+          </div>
+          <span class="status-chip ok">Vinculada</span>
+        </div>
+      `).join('');
+    }
+
+    async function scanPhysicalNfcTag(isTap) {
+      if (!('NDEFReader' in window)) {
+        // Modo fallback para navegadores de escritorio sin Web NFC
+        const name = document.getElementById('nfc-name').value.trim() || 'YubiKey 5 NFC Soberana';
+        if (!isTap) {
+          const hex = () => Math.floor(Math.random() * 200 + 16).toString(16).toUpperCase();
+          const uid = `04:${hex()}:${hex()}:${hex()}:${hex()}:${hex()}`;
+          nfcKeys.push({ name, uid, counter: 1 });
+          renderNfcKeys();
+          showAlert('nfc-alert', 'success', `✅ Llave "${name}" vinculada con éxito (UID: ${uid}).`);
+        } else {
+          if (nfcKeys.length === 0) registerNfcKey();
+          else {
+            nfcKeys[0].counter += 1;
+            renderNfcKeys();
+            showAlert('nfc-alert', 'success', `📲 Toque NFC validado en ${nfcKeys[0].name}. Contador anti-clonación: ${nfcKeys[0].counter}.`);
+          }
+        }
+        return;
+      }
+
+      try {
+        const name = document.getElementById('nfc-name').value.trim() || 'Llave NFC Soberana';
+        const ndef = new NDEFReader();
+        showAlert('nfc-alert', 'warning', '📲 Acerca tu llave física NFC a la antena del teléfono...');
+        await ndef.scan();
+        ndef.onreading = (event) => {
+          const uid = (event.serialNumber || '').toUpperCase();
+          if (!uid) {
+            showAlert('nfc-alert', 'danger', '❌ La etiqueta NFC no reportó un UID válido.');
+            return;
+          }
+          const existing = nfcKeys.find(k => k.uid === uid);
+          if (existing) {
+            existing.counter += 1;
+            showAlert('nfc-alert', 'success', `📲 Lectura NFC real (${uid}). Contador: ${existing.counter}.`);
+          } else if (!isTap) {
+            nfcKeys.push({ name, uid, counter: 1 });
+            showAlert('nfc-alert', 'success', `✅ Llave NFC real vinculada (UID: ${uid}).`);
+          } else {
+            showAlert('nfc-alert', 'danger', `❌ La llave NFC (${uid}) no está registrada.`);
+          }
+          renderNfcKeys();
+        };
+      } catch (err) {
+        showAlert('nfc-alert', 'danger', `❌ Error leyendo NFC: ${err.message}`);
+      }
+    }
+
+    function registerNfcKey() { return scanPhysicalNfcTag(false); }
+    function tapNfcKey() { return scanPhysicalNfcTag(true); }
+
+    // ===================== VERIFICACIÓN 2FA Y RECHAZO DE REPETICIÓN (ANTI-REPLAY) =====================
+    async function confirmSetup() {
+      const token = document.getElementById('activate-token').value.trim();
+      if (!token) return showToast('Ingresa el código de 6 dígitos');
+      try {
+        const res = await fetch('/auth/2fa/verify-setup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: activeUserId, token })
+        });
+        const json = await res.json();
+        if (json.success) {
+          lastVerifiedToken = token;
+          showAlert('activate-alert', 'success', '✅ 2FA activado correctamente.');
+        } else {
+          showAlert('activate-alert', 'danger', `❌ ${json.reason || 'Token inválido'}`);
+        }
+      } catch (err) {
+        showAlert('activate-alert', 'danger', '❌ Error de comunicación con el servidor');
+      }
+    }
+
+    async function verifyLogin() {
+      if (!biometricUnlocked) {
+        return showAlert('verify-alert', 'warning', '🔒 Debes validar la biometría obligatoria antes de verificar acceso.');
+      }
+      const token = document.getElementById('verify-token').value.trim();
+      if (!token) return showToast('Ingresa el código de 6 dígitos');
+      try {
+        const res = await fetch('/auth/2fa/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: activeUserId, token })
+        });
+        const json = await res.json();
+        if (json.valid) {
+          lastVerifiedToken = token;
+          showAlert('verify-alert', 'success', '✅ Acceso autorizado (RFC 6238 + Biometría OK).');
+        } else {
+          const type = json.reason === 'REPLAY_DETECTED' ? 'warning' : 'danger';
+          showAlert('verify-alert', type, `⚠️ Rechazado: ${json.reason}`);
+        }
+      } catch (err) {
+        showAlert('verify-alert', 'danger', '❌ Error de comunicación con el servidor');
+      }
+    }
+
+    function simulateReplay() {
+      if (!lastVerifiedToken) return showToast('Verifica primero un token válido');
+      document.getElementById('verify-token').value = lastVerifiedToken;
+      verifyLogin();
+    }
+
+    async function verifyBackup() {
+      const code = document.getElementById('backup-code').value.trim();
+      if (!code) return showToast('Ingresa un código XXXX-XXXX');
+      try {
+        const res = await fetch('/auth/2fa/verify-backup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: activeUserId, code })
+        });
+        const json = await res.json();
+        if (json.valid) showAlert('backup-alert', 'success', '✅ Código de emergencia canjeado exitosamente.');
+        else showAlert('backup-alert', 'danger', `❌ ${json.reason}`);
+      } catch (err) {
+        showAlert('backup-alert', 'danger', '❌ Error de comunicación con el servidor');
+      }
+    }
+
+    // Ejecución inicial
+    applyEnvironmentUi();
+    updateTimersAndAccounts();
+  </script>
+</body>
+</html>

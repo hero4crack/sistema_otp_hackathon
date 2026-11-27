@@ -1,0 +1,30 @@
+{
+  "name": "totp-2fa-system",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Sistema de Autenticación TOTP (2FA) compatible con Google Authenticator bajo RFC 6238",
+  "scripts": {
+    "dev": "tsx watch src/api/server.ts",
+    "build": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.14.0",
+    "dotenv": "^16.4.5",
+    "jsqr": "^1.4.0",
+    "otplib": "^12.0.1",
+    "pngjs": "^7.0.0",
+    "qrcode": "^1.5.4",
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/pngjs": "^6.0.5",
+    "@types/qrcode": "^1.5.5",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}
