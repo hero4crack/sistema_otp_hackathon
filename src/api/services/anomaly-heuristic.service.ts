@@ -11,7 +11,8 @@ export type AuthEventOutcome =
   | 'RATE_LIMITED'
   | 'TOKEN_REVOKED'
   | 'USER_REVOKED'
-  | 'NOT_CONFIGURED';
+  | 'NOT_CONFIGURED'
+  | 'SETUP_CONFLICT';
 
 export type RiskLevel = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 
@@ -62,6 +63,25 @@ export interface TelemetrySummary {
   recentAlerts: AnonymizedAlert[];
 }
 
+export interface AnomalyHeuristicOptions {
+  windowMs?: number;
+  maxEvents?: number;
+  maxAlerts?: number;
+}
+
+export interface HeuristicCleanupStats {
+  removedEvents: number;
+  removedAlerts: number;
+}
+
+export interface HeuristicStats {
+  eventsCount: number;
+  alertsCount: number;
+  maxEvents: number;
+  maxAlerts: number;
+  windowMs: number;
+}
+
 /**
  * Motor Heurístico Local de Detección de Anomalías (Soberano, cero envío de datos a terceros).
  * Analiza patrones de ráfaga, fuerza bruta distribuida, spray de IPs y repetición TOTP.
@@ -69,14 +89,27 @@ export interface TelemetrySummary {
 export class AnomalyHeuristicService {
   private static readonly DEFAULT_WINDOW_MS = 10 * 60 * 1000; // 10 minutos
   private static readonly BURST_WINDOW_MS = 60 * 1000; // 1 minuto
-  private static readonly MAX_EVENTS = 2000;
+  private static readonly DEFAULT_MAX_EVENTS = 2000;
+  private static readonly DEFAULT_MAX_ALERTS = 50;
+  private static readonly DEFAULT_CLEANUP_INTERVAL_MS = 60 * 1000;
 
   private readonly events: AuthTelemetryEvent[] = [];
   private readonly alerts: AnonymizedAlert[] = [];
   private readonly windowMs: number;
+  private readonly maxEvents: number;
+  private readonly maxAlerts: number;
+  private cleanupTimer: ReturnType<typeof setInterval> | null = null;
 
-  constructor(windowMs: number = AnomalyHeuristicService.DEFAULT_WINDOW_MS) {
-    this.windowMs = windowMs;
+  constructor(options: number | AnomalyHeuristicOptions = {}) {
+    if (typeof options === 'number') {
+      this.windowMs = options;
+      this.maxEvents = AnomalyHeuristicService.DEFAULT_MAX_EVENTS;
+      this.maxAlerts = AnomalyHeuristicService.DEFAULT_MAX_ALERTS;
+    } else {
+      this.windowMs = options.windowMs ?? AnomalyHeuristicService.DEFAULT_WINDOW_MS;
+      this.maxEvents = Math.max(1, Math.floor(options.maxEvents ?? AnomalyHeuristicService.DEFAULT_MAX_EVENTS));
+      this.maxAlerts = Math.max(1, Math.floor(options.maxAlerts ?? AnomalyHeuristicService.DEFAULT_MAX_ALERTS));
+    }
   }
 
   /**
@@ -86,14 +119,81 @@ export class AnomalyHeuristicService {
     return createHash('sha256').update(raw.trim().toLowerCase()).digest('hex').slice(0, 12);
   }
 
-  private pruneOldEvents(now: number): void {
+  /**
+   * Poda eventos y alertas expirados fuera de la ventana temporal y acota ambos arreglos en memoria.
+   */
+  prune(now: number = Date.now()): HeuristicCleanupStats {
     const cutoff = now - this.windowMs;
-    while (this.events.length > 0 && this.events[0].timestamp < cutoff) {
-      this.events.shift();
+    const prevEventsLen = this.events.length;
+    const prevAlertsLen = this.alerts.length;
+
+    let writeIdx = 0;
+    for (let i = 0; i < this.events.length; i++) {
+      if (this.events[i].timestamp >= cutoff) {
+        this.events[writeIdx++] = this.events[i];
+      }
     }
-    if (this.events.length > AnomalyHeuristicService.MAX_EVENTS) {
-      this.events.splice(0, this.events.length - AnomalyHeuristicService.MAX_EVENTS);
+    this.events.length = writeIdx;
+
+    if (this.events.length > this.maxEvents) {
+      this.events.sort((a, b) => a.timestamp - b.timestamp);
+      this.events.splice(0, this.events.length - this.maxEvents);
     }
+
+    let alertWriteIdx = 0;
+    for (let i = 0; i < this.alerts.length; i++) {
+      const alertTs = Date.parse(this.alerts[i].timestamp);
+      if (Number.isNaN(alertTs) || alertTs >= cutoff) {
+        this.alerts[alertWriteIdx++] = this.alerts[i];
+      }
+    }
+    this.alerts.length = alertWriteIdx;
+
+    if (this.alerts.length > this.maxAlerts) {
+      this.alerts.length = this.maxAlerts;
+    }
+
+    return {
+      removedEvents: prevEventsLen - this.events.length,
+      removedAlerts: prevAlertsLen - this.alerts.length,
+    };
+  }
+
+  private pruneOldEvents(now: number): void {
+    this.prune(now);
+  }
+
+  /**
+   * Inicia limpieza periódica no bloqueante (`.unref()`) de eventos y alertas vencidos.
+   */
+  startAutoCleanup(intervalMs: number = AnomalyHeuristicService.DEFAULT_CLEANUP_INTERVAL_MS): void {
+    this.stopAutoCleanup();
+    const safeInterval = Math.max(50, Math.floor(intervalMs));
+    this.cleanupTimer = setInterval(() => {
+      this.prune();
+    }, safeInterval);
+    this.cleanupTimer.unref?.();
+  }
+
+  stopAutoCleanup(): void {
+    if (this.cleanupTimer !== null) {
+      clearInterval(this.cleanupTimer);
+      this.cleanupTimer = null;
+    }
+  }
+
+  isAutoCleanupActive(): boolean {
+    return this.cleanupTimer !== null;
+  }
+
+  getStats(): HeuristicStats {
+    return {
+      eventsCount: this.events.length,
+      alertsCount: this.alerts.length,
+      maxEvents: this.maxEvents,
+      maxAlerts: this.maxAlerts,
+      windowMs: this.windowMs,
+    };
   }
 
   /**
@@ -101,7 +201,7 @@ export class AnomalyHeuristicService {
    */
   analyzeAndRecord(input: Omit<AuthTelemetryEvent, 'timestamp'> & { timestamp?: number }): RiskAssessment {
     const now = input.timestamp ?? Date.now();
-    this.pruneOldEvents(now);
+    this.prune(now);
 
     const event: AuthTelemetryEvent = {
       userId: input.userId,
@@ -111,6 +211,9 @@ export class AnomalyHeuristicService {
       timestamp: now,
     };
     this.events.push(event);
+    if (this.events.length > this.maxEvents) {
+      this.events.splice(0, this.events.length - this.maxEvents);
+    }
 
     const assessment = this.evaluateActor(input.userId, input.clientIp, now);
 
@@ -128,8 +231,8 @@ export class AnomalyHeuristicService {
         signals: assessment.signals,
         timestamp: assessment.evaluatedAt,
       });
-      if (this.alerts.length > 50) {
-        this.alerts.length = 50;
+      if (this.alerts.length > this.maxAlerts) {
+        this.alerts.length = this.maxAlerts;
       }
     }
 

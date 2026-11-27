@@ -28,7 +28,7 @@ describe('API Biometría Obligatoria — POST /auth/2fa/biometric* y /verify', (
     const setupJson = await setupRes.json();
     secret = setupJson.data.manualEntryKey;
 
-    const firstToken = TotpEngine.generateToken(secret);
+    const firstToken = TotpEngine.generateToken(secret, { step: TotpEngine.getCurrentStep() - 1 });
     await fetch(`${baseUrl}/auth/2fa/verify-setup`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -102,7 +102,25 @@ describe('API Biometría Obligatoria — POST /auth/2fa/biometric* y /verify', (
     });
     expect(unregVerifyRes.status).toBe(400);
     const unregData = await unregVerifyRes.json();
+    expect(unregData.success).toBe(false);
+    expect(unregData.error).toBe('CREDENTIAL_NOT_REGISTERED');
     expect(unregData.reason).toBe('CREDENTIAL_NOT_REGISTERED');
+
+    // 3a-bis. Rechazo consistente INVALID_BIOMETRIC_KEY si la clave pública no es válida
+    const badKeyRegRes = await fetch(`${baseUrl}/auth/2fa/biometrics/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId,
+        credentialId: 'cred_invalida',
+        publicKeyPem: 'NO_ES_UN_PEM_VALIDO',
+        type: 'platform',
+      }),
+    });
+    expect(badKeyRegRes.status).toBe(400);
+    const badKeyData = await badKeyRegRes.json();
+    expect(badKeyData.success).toBe(false);
+    expect(badKeyData.error).toBe('INVALID_BIOMETRIC_KEY');
 
     // 3b. Registrar clave pública real vía POST /auth/2fa/biometrics/register
     const regRes = await fetch(`${baseUrl}/auth/2fa/biometrics/register`, {
@@ -242,5 +260,66 @@ describe('API Biometría Obligatoria — POST /auth/2fa/biometric* y /verify', (
     const badData = await badRes.json();
     expect(badData.valid).toBe(false);
     expect(badData.reason).toBe('INVALID_BIOMETRIC_PROOF');
+  });
+
+  it('5. Debe conservar credenciales y retos biométricos en SQLite tras reiniciar el servidor', async () => {
+    const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+    const publicKeyPem = publicKey.export({ type: 'spki', format: 'pem' }).toString();
+
+    const regRes = await fetch(`${baseUrl}/auth/2fa/biometrics/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId,
+        credentialId: 'cred_persist_restart',
+        publicKeyPem,
+        type: 'platform',
+      }),
+    });
+    expect(regRes.status).toBe(200);
+
+    const chRes = await fetch(`${baseUrl}/auth/2fa/biometric/challenge`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId }),
+    });
+    expect(chRes.status).toBe(200);
+    const { challenge } = await chRes.json();
+
+    // Simular reinicio completo cerrando el servidor actual y levantando una nueva instancia
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    server = await createTotpServer();
+    await new Promise<void>((resolve) => {
+      server.listen(0, () => resolve());
+    });
+    const addr = server.address() as AddressInfo;
+    baseUrl = `http://127.0.0.1:${addr.port}`;
+
+    const statusRes = await fetch(`${baseUrl}/auth/2fa/status?userId=${encodeURIComponent(userId)}`);
+    expect(statusRes.status).toBe(200);
+    const statusData = await statusRes.json();
+    expect(statusData.biometricCredentialsCount).toBeGreaterThanOrEqual(1);
+
+    const payload = Buffer.from(`${challenge.challengeId}:${userId}:${challenge.nonce}`, 'utf8');
+    const signature = cryptoSign('sha256', payload, privateKey).toString('base64url');
+
+    const verifyAfterRestart = await fetch(`${baseUrl}/auth/2fa/biometric/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId,
+        biometricProof: {
+          challengeId: challenge.challengeId,
+          userId,
+          credentialId: 'cred_persist_restart',
+          signature,
+          type: 'platform',
+        },
+      }),
+    });
+    expect(verifyAfterRestart.status).toBe(200);
+    const verifyData = await verifyAfterRestart.json();
+    expect(verifyData.valid).toBe(true);
+    expect(verifyData.credentialId).toBe('cred_persist_restart');
   });
 });

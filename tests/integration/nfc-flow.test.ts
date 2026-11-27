@@ -155,10 +155,26 @@ describe('Pruebas de Integración: Flujo de Llaves Físicas NFC (ISO 14443 + Ant
     expect(cloneData.valid).toBe(false);
     expect(cloneData.reason).toBe('NFC_CLONE_DETECTED');
 
-    const riskRes = await fetch(`${baseUrl}/auth/2fa/security/risk?userId=${encodeURIComponent(testUserId)}`);
-    expect(riskRes.status).toBe(200);
-    const riskData = await riskRes.json();
-    expect(riskData.signals).toContain('NFC_CLONE_RISK');
+    const prevAdminKey = process.env.ADMIN_API_KEY;
+    const testAdminKey = 'nfc-flow-admin-key-2026';
+    process.env.ADMIN_API_KEY = testAdminKey;
+    try {
+      const riskRes = await fetch(
+        `${baseUrl}/auth/2fa/security/risk?userId=${encodeURIComponent(testUserId)}`,
+        {
+          headers: { 'x-admin-key': testAdminKey },
+        }
+      );
+      expect(riskRes.status).toBe(200);
+      const riskData = await riskRes.json();
+      expect(riskData.signals).toContain('NFC_CLONE_RISK');
+    } finally {
+      if (prevAdminKey === undefined) {
+        delete process.env.ADMIN_API_KEY;
+      } else {
+        process.env.ADMIN_API_KEY = prevAdminKey;
+      }
+    }
   });
 
   it('4. Debe exigir NFC en POST /auth/2fa/verify cuando requireNfcKey=true y certificar nfcValid en JWT', async () => {
@@ -170,7 +186,7 @@ describe('Pruebas de Integración: Flujo de Llaves Físicas NFC (ISO 14443 + Ant
     const setupData = await setupRes.json();
     sharedSecret = setupData.data.manualEntryKey;
 
-    const firstToken = TotpEngine.generateToken(sharedSecret);
+    const firstToken = TotpEngine.generateToken(sharedSecret, { step: TotpEngine.getCurrentStep() - 1 });
     await fetch(`${baseUrl}/auth/2fa/verify-setup`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -262,5 +278,97 @@ describe('Pruebas de Integración: Flujo de Llaves Físicas NFC (ISO 14443 + Ant
       body: JSON.stringify({ userId: testUserId, keyId: registeredKeyId }),
     });
     expect(notFoundRes.status).toBe(404);
+  });
+
+  it('6. Debe persistir llaves NFC, retos y contador anti-clonación en SQLite tras reiniciar el servidor', async () => {
+    const persistUser = `nfc.restart.${Date.now()}@mincyt.gob.ve`;
+    const regRes = await fetch(`${baseUrl}/auth/2fa/nfc/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId: persistUser,
+        name: 'Llave Persistente NFC',
+        nfcUid: testUid,
+        publicKeyPem,
+        initialCounter: 5,
+      }),
+    });
+    expect(regRes.status).toBe(200);
+    const { key } = await regRes.json();
+
+    const ch1Res = await fetch(`${baseUrl}/auth/2fa/nfc/challenge`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: persistUser }),
+    });
+    const { challenge: ch1 } = await ch1Res.json();
+
+    // Simular reinicio completo del servidor
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    server = await createTotpServer();
+    await new Promise<void>((resolve) => {
+      server.listen(0, () => resolve());
+    });
+    const addr = server.address() as AddressInfo;
+    baseUrl = `http://127.0.0.1:${addr.port}`;
+
+    // La llave sigue listada con su contador persistido
+    const keysAfterRestart = await (
+      await fetch(`${baseUrl}/auth/2fa/nfc/keys?userId=${encodeURIComponent(persistUser)}`)
+    ).json();
+    expect(keysAfterRestart.keys).toHaveLength(1);
+    expect(keysAfterRestart.keys[0].id).toBe(key.id);
+    expect(keysAfterRestart.keys[0].counter).toBe(5);
+
+    // El reto emitido antes del reinicio sigue siendo válido y avanza el contador a 6
+    const verifyOk = await fetch(`${baseUrl}/auth/2fa/nfc/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId: persistUser,
+        nfcAssertion: {
+          challengeId: ch1.challengeId,
+          keyId: key.id,
+          nfcUid: testUid,
+          signature: signChallenge(ch1.challengeId, ch1.nonce, 6),
+          counter: 6,
+        },
+      }),
+    });
+    expect(verifyOk.status).toBe(200);
+    expect((await verifyOk.json()).newCounter).toBe(6);
+
+    // Tras otro reinicio, intentar reutilizar contador <= 6 debe detectarse como clonación
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    server = await createTotpServer();
+    await new Promise<void>((resolve) => {
+      server.listen(0, () => resolve());
+    });
+    const addr2 = server.address() as AddressInfo;
+    baseUrl = `http://127.0.0.1:${addr2.port}`;
+
+    const ch2Res = await fetch(`${baseUrl}/auth/2fa/nfc/challenge`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: persistUser }),
+    });
+    const { challenge: ch2 } = await ch2Res.json();
+
+    const cloneAttempt = await fetch(`${baseUrl}/auth/2fa/nfc/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId: persistUser,
+        nfcAssertion: {
+          challengeId: ch2.challengeId,
+          keyId: key.id,
+          nfcUid: testUid,
+          signature: signChallenge(ch2.challengeId, ch2.nonce, 6),
+          counter: 6,
+        },
+      }),
+    });
+    expect(cloneAttempt.status).toBe(400);
+    expect((await cloneAttempt.json()).reason).toBe('NFC_CLONE_DETECTED');
   });
 });

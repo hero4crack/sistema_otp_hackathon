@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { AnomalyHeuristicService } from '../../src/api/services/anomaly-heuristic.service.js';
 
 describe('AnomalyHeuristicService — Detección Local de Anomalías (Soberana)', () => {
@@ -6,6 +6,10 @@ describe('AnomalyHeuristicService — Detección Local de Anomalías (Soberana)'
 
   beforeEach(() => {
     service = new AnomalyHeuristicService();
+  });
+
+  afterEach(() => {
+    service.stopAutoCleanup();
   });
 
   it('debe detectar ráfaga de fallos (BURST_FAILURES) y elevar el puntaje de riesgo', () => {
@@ -94,5 +98,44 @@ describe('AnomalyHeuristicService — Detección Local de Anomalías (Soberana)'
     expect(res.signals).toContain('NFC_CLONE_RISK');
     expect(res.riskScore).toBeGreaterThanOrEqual(35);
     expect(['MEDIUM', 'HIGH', 'CRITICAL']).toContain(res.riskLevel);
+  });
+
+  it('debe podar eventos y alertas fuera de la ventana temporal y acotar la memoria máxima', () => {
+    const bounded = new AnomalyHeuristicService({
+      windowMs: 60_000,
+      maxEvents: 5,
+      maxAlerts: 2,
+    });
+    const t0 = 1_700_000_000_000;
+
+    // Generar alertas altas con eventos antiguos (incluyendo uno fuera de orden)
+    for (let i = 0; i < 6; i++) {
+      bounded.analyzeAndRecord({
+        userId: `old_user_${i % 2}`,
+        clientIp: `10.0.0.${i + 1}`,
+        endpoint: '/auth/2fa/verify',
+        outcome: 'REPLAY_DETECTED',
+        timestamp: t0 + (i === 5 ? 50 : i * 100),
+      });
+    }
+
+    // Límite estricto de maxEvents y maxAlerts respetado en memoria
+    let stats = bounded.getStats();
+    expect(stats.eventsCount).toBeLessThanOrEqual(5);
+    expect(stats.alertsCount).toBeLessThanOrEqual(2);
+
+    // Avanzar más allá de windowMs (60_000ms) y ejecutar prune()
+    const pruned = bounded.prune(t0 + 120_000);
+    expect(pruned.removedEvents).toBeGreaterThan(0);
+    expect(pruned.removedAlerts).toBeGreaterThan(0);
+
+    stats = bounded.getStats();
+    expect(stats.eventsCount).toBe(0);
+    expect(stats.alertsCount).toBe(0);
+
+    bounded.startAutoCleanup(50);
+    expect(bounded.isAutoCleanupActive()).toBe(true);
+    bounded.stopAutoCleanup();
+    expect(bounded.isAutoCleanupActive()).toBe(false);
   });
 });

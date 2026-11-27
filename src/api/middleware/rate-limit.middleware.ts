@@ -4,6 +4,7 @@ export interface RateLimitEntry {
   attempts: number;
   resetAt: number;
   violations: number;
+  staleAfter?: number;
 }
 
 export interface RateLimitCheckResult {
@@ -25,22 +26,76 @@ export interface DualRateLimitResult {
 
 export class RateLimiter {
   private static readonly MAX_BACKOFF_MS = 15 * 60 * 1000; // Tope de 15 minutos
+  private static readonly MAX_ENTRIES = 10_000;
+  private static readonly DEFAULT_CLEANUP_INTERVAL_MS = 60_000;
   private static attemptsMap = new Map<string, RateLimitEntry>();
+  private static cleanupTimer: ReturnType<typeof setInterval> | null = null;
 
   /**
    * Extrae y normaliza la IP del cliente desde la petición HTTP.
+   * Solo confía en `x-forwarded-for` si `TRUST_PROXY=true` está habilitada explícitamente.
    */
   static extractClientIp(req: IncomingMessage): string {
-    const forwarded = req.headers['x-forwarded-for'];
+    const trustProxy = process.env.TRUST_PROXY === 'true';
     let rawIp = '';
-    if (typeof forwarded === 'string' && forwarded.trim()) {
-      rawIp = forwarded.split(',')[0].trim();
-    } else if (Array.isArray(forwarded) && forwarded.length > 0) {
-      rawIp = forwarded[0].trim();
-    } else {
+
+    if (trustProxy) {
+      const forwarded = req.headers['x-forwarded-for'];
+      if (typeof forwarded === 'string' && forwarded.trim()) {
+        rawIp = forwarded.split(',')[0].trim();
+      } else if (Array.isArray(forwarded) && forwarded.length > 0) {
+        rawIp = forwarded[0].trim();
+      }
+    }
+
+    if (!rawIp) {
       rawIp = req.socket?.remoteAddress || 'unknown';
     }
+
     return rawIp.replace(/^::ffff:/, '');
+  }
+
+  private static evictIfFull(key: string, now: number): void {
+    if (this.attemptsMap.has(key) || this.attemptsMap.size < RateLimiter.MAX_ENTRIES) {
+      return;
+    }
+
+    // 1. Purgar primero todas las entradas totalmente expiradas (superado staleAfter)
+    this.cleanup(now);
+    if (this.attemptsMap.size < RateLimiter.MAX_ENTRIES) {
+      return;
+    }
+
+    // 2. Desalojar entradas cuya ventana ya venció (solo en periodo de gracia) sin penalizaciones
+    for (const [k, entry] of this.attemptsMap.entries()) {
+      if (now > entry.resetAt && entry.violations === 0) {
+        this.attemptsMap.delete(k);
+        if (this.attemptsMap.size < RateLimiter.MAX_ENTRIES) return;
+      }
+    }
+
+    // 3. Desalojar otras entradas fuera de ventana activa aunque tuvieran violaciones previas
+    for (const [k, entry] of this.attemptsMap.entries()) {
+      if (now > entry.resetAt) {
+        this.attemptsMap.delete(k);
+        if (this.attemptsMap.size < RateLimiter.MAX_ENTRIES) return;
+      }
+    }
+
+    // 4. Desalojar entradas vigentes sin penalizaciones antes de tocar cuentas penalizadas
+    for (const [k, entry] of this.attemptsMap.entries()) {
+      if (entry.violations === 0) {
+        this.attemptsMap.delete(k);
+        if (this.attemptsMap.size < RateLimiter.MAX_ENTRIES) return;
+      }
+    }
+
+    // 5. Último recurso: expulsar las entradas más antiguas para acotar memoria
+    while (this.attemptsMap.size >= RateLimiter.MAX_ENTRIES) {
+      const oldestKey = this.attemptsMap.keys().next().value;
+      if (oldestKey === undefined) break;
+      this.attemptsMap.delete(oldestKey);
+    }
   }
 
   /**
@@ -49,9 +104,10 @@ export class RateLimiter {
   static check(
     key: string,
     maxAttempts = 5,
-    windowMs = 60000
+    windowMs = 60000,
+    now: number = Date.now()
   ): RateLimitCheckResult {
-    const now = Date.now();
+    this.evictIfFull(key, now);
     const entry = this.attemptsMap.get(key);
 
     if (!entry || now > entry.resetAt) {
@@ -61,6 +117,7 @@ export class RateLimiter {
         attempts: 1,
         resetAt,
         violations: previousViolations,
+        staleAfter: resetAt + windowMs,
       });
       return {
         allowed: true,
@@ -78,6 +135,7 @@ export class RateLimiter {
         RateLimiter.MAX_BACKOFF_MS
       );
       entry.resetAt = now + penaltyMs;
+      entry.staleAfter = entry.resetAt + windowMs;
       return {
         allowed: false,
         remaining: 0,
@@ -88,6 +146,7 @@ export class RateLimiter {
     }
 
     entry.attempts += 1;
+    entry.staleAfter = Math.max(entry.staleAfter ?? 0, entry.resetAt + windowMs);
     return {
       allowed: true,
       remaining: Math.max(0, maxAttempts - entry.attempts),
@@ -155,15 +214,52 @@ export class RateLimiter {
   }
 
   /**
-   * Limpia entradas expiradas de memoria.
+   * Limpia entradas expiradas de memoria y devuelve la cantidad eliminada.
    */
-  static cleanup(): void {
-    const now = Date.now();
+  static cleanup(now: number = Date.now()): number {
+    let removed = 0;
     for (const [key, entry] of this.attemptsMap.entries()) {
-      if (now > entry.resetAt) {
+      const expiry = entry.staleAfter ?? entry.resetAt;
+      if (now > expiry) {
         this.attemptsMap.delete(key);
+        removed += 1;
       }
     }
+    return removed;
+  }
+
+  /**
+   * Inicia limpieza periódica no bloqueante (`.unref()`) de entradas caducadas.
+   */
+  static startAutoCleanup(intervalMs: number = RateLimiter.DEFAULT_CLEANUP_INTERVAL_MS): void {
+    this.stopAutoCleanup();
+    const safeInterval = Math.max(50, Math.floor(intervalMs));
+    this.cleanupTimer = setInterval(() => {
+      RateLimiter.cleanup();
+    }, safeInterval);
+    this.cleanupTimer.unref?.();
+  }
+
+  /**
+   * Detiene el temporizador periódico de limpieza (útil en apagado limpio y pruebas).
+   */
+  static stopAutoCleanup(): void {
+    if (this.cleanupTimer !== null) {
+      clearInterval(this.cleanupTimer);
+      this.cleanupTimer = null;
+    }
+  }
+
+  static isAutoCleanupActive(): boolean {
+    return this.cleanupTimer !== null;
+  }
+
+  static size(): number {
+    return this.attemptsMap.size;
+  }
+
+  static getMaxEntries(): number {
+    return RateLimiter.MAX_ENTRIES;
   }
 
   static clearAll(): void {

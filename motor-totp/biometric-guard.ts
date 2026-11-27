@@ -242,6 +242,27 @@ export class BiometricGuard {
   }
 
   /**
+   * Hidrata en memoria una credencial biométrica previamente persistida.
+   */
+  hydrateCredential(record: BiometricCredentialRecord): void {
+    this.credentials.set(`${record.userId}:${record.credentialId}`, { ...record });
+  }
+
+  /**
+   * Hidrata en memoria un reto biométrico previamente persistido.
+   */
+  hydrateChallenge(challenge: BiometricChallenge): void {
+    this.challenges.set(challenge.challengeId, { ...challenge });
+  }
+
+  /**
+   * Elimina de memoria un reto biométrico (por ejemplo tras consumo atómico en almacenamiento externo).
+   */
+  removeChallenge(challengeId: string): void {
+    this.challenges.delete(challengeId);
+  }
+
+  /**
    * Limpia retos expirados de memoria
    */
   cleanupExpired(): number {

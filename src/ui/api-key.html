@@ -177,6 +177,76 @@
       align-items: start;
     }
 
+    /* ==========================================================================
+       FOOTER INSTITUCIONAL CON LOGOS (Mincyt, Fundacite y Semilleros)
+       ========================================================================== */
+    .app-footer {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-top: 24px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    .footer-logos-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .footer-logo-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .footer-logo-link:hover {
+      transform: translateY(-2px);
+      opacity: 0.9;
+    }
+
+    .footer-logo-img {
+      height: 44px;
+      width: auto;
+      max-width: 130px;
+      object-fit: contain;
+      filter: drop-shadow(0 1px 2px rgba(0,0,0,0.06));
+    }
+
+    .footer-credits {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .footer-credits strong {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    @media (max-width: 640px) {
+      .footer-logos-row {
+        gap: 14px;
+      }
+      .footer-logo-img {
+        height: 36px;
+        max-width: 100px;
+      }
+      .footer-credits {
+        font-size: 11px;
+      }
+    }
+
     @media (max-width: 900px) {
       .workspace { grid-template-columns: 1fr; }
     }
@@ -574,6 +644,20 @@
           </div>
         </div>
 
+        <!-- 10. Validador Soberano Mincyt (100 Puntos) -->
+        <div class="card" id="validador" style="border: 2px solid #00c853; background: rgba(0, 200, 83, 0.04);">
+          <h2>
+            <span>🛡️ Validador Soberano Mincyt (100 Pts)</span>
+            <span class="endpoint-tag" style="background: #00c853; color: #000; font-weight: bold;">GET /auth/2fa/validate-system</span>
+          </h2>
+          <p>Ejecuta la auditoría integral automática de las 7 dimensiones del reto Hackathon Mincyt: RFC 6238 nativo (SHA1/256/512), AES-256-GCM, Anti-Replay, JWT Ed25519, IA Heurística local, persistencia SQLite WAL y seguridad por hardware.</p>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="callSystemValidator()" style="background: #00c853; color: #000; font-weight: bold;">
+              ⚡ Ejecutar Auditoría Integral del Sistema (100 Pts)
+            </button>
+          </div>
+        </div>
+
         <!-- 9. Pruebas de Hardening HTTP -->
         <div class="card">
           <h2>
@@ -607,6 +691,25 @@
 }</pre>
       </aside>
     </section>
+
+    <!-- FOOTER INSTITUCIONAL REQUERIDO -->
+    <footer class="app-footer">
+      <div class="footer-logos-row">
+        <span class="footer-logo-link" title="Ministerio del Poder Popular para Ciencia y Tecnología">
+          <img class="footer-logo-img" src="/assets/mincyt-logo.png" alt="Logo MINCYT" loading="lazy">
+        </span>
+        <span class="footer-logo-link" title="Fundacite Carabobo">
+          <img class="footer-logo-img" src="/assets/fundacite-logo.png" alt="Logo FUNDACITE" loading="lazy">
+        </span>
+        <span class="footer-logo-link" title="Semilleros Científicos de Venezuela">
+          <img class="footer-logo-img" src="/assets/semilleros-logo.png" alt="Logo SEMILLEROS" loading="lazy">
+        </span>
+      </div>
+      <div class="footer-credits">
+        <strong>Hackathon Venezuela Innova 2026</strong> · Reto OTP Soberano (Grupo 3 Carabobo)<br>
+        Ministerio del Poder Popular para Ciencia y Tecnología · Fundacite · Semilleros Científicos
+      </div>
+    </footer>
   </div>
 
   <script>
@@ -1109,6 +1212,10 @@
         userId: getUserId(),
         reason: 'REVOKED_FROM_ADMIN_UI'
       });
+    }
+
+    async function callSystemValidator() {
+      await apiCall('GET', '/auth/2fa/validate-system');
     }
 
     // Reloj local sincronizado con el período de 30s

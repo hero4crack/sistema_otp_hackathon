@@ -49,6 +49,53 @@ CREATE TABLE IF NOT EXISTS revoked_users (
   updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS biometric_credentials (
+  user_id TEXT NOT NULL,
+  credential_id TEXT NOT NULL,
+  public_key_pem TEXT NOT NULL,
+  type TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, credential_id)
+);
+
+CREATE TABLE IF NOT EXISTS biometric_challenges (
+  challenge_id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  nonce TEXT NOT NULL,
+  rp_id TEXT NOT NULL,
+  user_verification TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS nfc_keys (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  nfc_uid TEXT NOT NULL,
+  credential_id TEXT NOT NULL,
+  public_key_pem TEXT NOT NULL,
+  counter INTEGER NOT NULL DEFAULT 0,
+  transports TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  last_used_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS nfc_challenges (
+  challenge_id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  nonce TEXT NOT NULL,
+  allow_credential_ids TEXT NOT NULL,
+  transports TEXT NOT NULL,
+  user_verification TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON audit_logs(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_user_hash ON audit_logs(user_hash);
 CREATE INDEX IF NOT EXISTS idx_revoked_tokens_user_hash ON revoked_tokens(user_hash);
+CREATE INDEX IF NOT EXISTS idx_biometric_credentials_user ON biometric_credentials(user_id);
+CREATE INDEX IF NOT EXISTS idx_biometric_challenges_expires ON biometric_challenges(expires_at);
+CREATE INDEX IF NOT EXISTS idx_nfc_keys_user ON nfc_keys(user_id);
+CREATE INDEX IF NOT EXISTS idx_nfc_challenges_expires ON nfc_challenges(expires_at);

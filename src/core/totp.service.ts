@@ -1,31 +1,54 @@
-import { authenticator } from 'otplib';
+/**
+ * TotpService: Servicio de autenticación TOTP de alto nivel para el sistema
+ * Implementado 100% de forma soberana e independiente sobre el motor RFC 6238 nativo (motor-totp/)
+ * Sin dependencias externas ni servicios privativos (Google Authenticator cloud, otplib, etc.)
+ */
+
+import {
+  Rfc6238Engine,
+  createOtpUri,
+  parseOtpUri,
+  TotpEngine,
+  type ParsedOtpUri,
+  type CountdownInfo,
+  type OtpAlgorithm,
+  type TotpGenerateOptions,
+  type TotpVerifyOptions,
+} from '../../motor-totp/index.js';
 import type { TotpSetupResponse, TotpVerifyResult } from '../types/auth.types.js';
-import { parseOtpUri, type ParsedOtpUri, TotpEngine, type CountdownInfo } from '../../motor-totp/index.js';
 
 export class TotpService {
   private static readonly TIME_STEP = 30; // 30 segundos (RFC 6238)
 
-  static {
-    // Configuración estricta de tolerancia: ventana de 1 paso (±30 segundos)
-    authenticator.options = {
-      window: 1,
-      step: 30,
-      digits: 6,
-    };
+  /**
+   * Genera un secreto aleatorio compatible con Base32 usando CSPRNG
+   * 20 bytes (160 bits) recomendados por RFC 6238
+   */
+  static generateSecret(byteLength = 20): string {
+    return Rfc6238Engine.generateSecret(byteLength);
   }
 
   /**
-   * Genera un secreto aleatorio compatible con Base32
+   * Genera la URI otpauth:// compatible con Google Authenticator, Authy y Bitwarden
+   * según la especificación abierta RFC 6238
    */
-  static generateSecret(): string {
-    return authenticator.generateSecret();
-  }
-
-  /**
-   * Genera la URI otpauth:// compatible con Google Authenticator y Authy
-   */
-  static generateKeyUri(userIdentifier: string, issuer = 'MiAplicacion', secret: string): string {
-    return authenticator.keyuri(userIdentifier, issuer, secret);
+  static generateKeyUri(
+    userIdentifier: string,
+    issuer = 'MiAplicacion',
+    secret: string,
+    algorithm: OtpAlgorithm = 'SHA1',
+    digits = 6,
+    period = 30
+  ): string {
+    return createOtpUri({
+      type: 'totp',
+      account: userIdentifier,
+      issuer,
+      secret,
+      algorithm,
+      digits,
+      period,
+    });
   }
 
   /**
@@ -44,10 +67,16 @@ export class TotpService {
 
   /**
    * Inicializa la configuración de TOTP devolviendo URI y clave de entrada manual
+   * Permite configurar el algoritmo abierto (SHA1, SHA256, SHA512)
    */
-  static setupTotp(userIdentifier: string, issuer = 'MiAplicacion', secret?: string): TotpSetupResponse {
+  static setupTotp(
+    userIdentifier: string,
+    issuer = 'MiAplicacion',
+    secret?: string,
+    algorithm: OtpAlgorithm = 'SHA1'
+  ): TotpSetupResponse {
     const finalSecret = secret || this.generateSecret();
-    const otpauthUrl = this.generateKeyUri(userIdentifier, issuer, finalSecret);
+    const otpauthUrl = this.generateKeyUri(userIdentifier, issuer, finalSecret, algorithm);
 
     return {
       otpauthUrl,
@@ -58,52 +87,51 @@ export class TotpService {
   /**
    * Obtiene el paso de tiempo actual (epoch time / step)
    */
-  static getCurrentStep(): number {
-    return Math.floor(Date.now() / 1000 / this.TIME_STEP);
+  static getCurrentStep(period = TotpService.TIME_STEP): number {
+    return Rfc6238Engine.getCurrentStep(period);
   }
 
   /**
-   * Genera un token TOTP para el secreto actual (útil para pruebas y sincronización)
+   * Genera un token TOTP para el secreto actual bajo RFC 6238
+   * Soporta opciones de timestamp, dígitos y algoritmos HMAC (SHA1, SHA256, SHA512)
    */
-  static generateToken(secret: string): string {
-    return authenticator.generate(secret);
+  static generateToken(secret: string, options?: TotpGenerateOptions): string {
+    return Rfc6238Engine.generateToken(secret, options);
   }
 
   /**
-   * Verifica un token TOTP aplicando prevención de ataques de repetición (Replay Attack)
+   * Verifica un token TOTP aplicando prevención estricta de ataques de repetición (Replay Attack)
+   * y tolerancia de ventana temporal configurable (por defecto ±1 paso / ±30s)
    */
   static verifyToken(
     token: string,
     secret: string,
-    lastUsedStep: number | null
+    lastUsedStep: number | null,
+    options?: Partial<TotpVerifyOptions>
   ): TotpVerifyResult & { verifiedStep?: number } {
-    const cleanToken = token.trim().replace(/\s/g, '');
-    if (!/^\d{6}$/.test(cleanToken)) {
-      return { valid: false, reason: 'INVALID_TOKEN' };
-    }
+    const result = Rfc6238Engine.verifyToken(token, secret, {
+      digits: 6,
+      period: this.TIME_STEP,
+      algorithm: 'SHA1',
+      window: 1,
+      lastUsedStep,
+      ...options,
+    });
 
-    // checkDelta retorna null si el token es inválido, o el desfase de ventana (-1, 0, 1)
-    const delta = authenticator.checkDelta(cleanToken, secret);
-
-    if (delta === null || delta === undefined) {
-      return { valid: false, reason: 'INVALID_TOKEN' };
-    }
-
-    const currentStep = this.getCurrentStep();
-    const verifiedStep = currentStep + delta;
-
-    // Prevención de Replay Attack:
-    // Si el paso verificado es menor o igual al último paso usado, rechazar el token
-    if (lastUsedStep !== null && verifiedStep <= lastUsedStep) {
+    if (!result.valid) {
+      const reason =
+        result.reason === 'REPLAY_DETECTED'
+          ? 'REPLAY_DETECTED'
+          : 'INVALID_TOKEN';
       return {
         valid: false,
-        reason: 'REPLAY_DETECTED',
+        reason,
       };
     }
 
     return {
       valid: true,
-      verifiedStep,
+      verifiedStep: result.verifiedStep,
     };
   }
 }

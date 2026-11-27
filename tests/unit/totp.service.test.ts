@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { TotpService } from '../../src/core/totp.service.js';
 
-describe('TotpService - Protocolo RFC 6238 y Prevención Anti-Replay', () => {
+describe('TotpService - Protocolo Soberano RFC 6238 y Prevención Anti-Replay', () => {
   it('debe generar un secreto Base32 y una URI otpauth:// válida', () => {
     const secret = TotpService.generateSecret();
     expect(secret).toBeDefined();
@@ -50,6 +50,20 @@ describe('TotpService - Protocolo RFC 6238 y Prevención Anti-Replay', () => {
     const replayVerify = TotpService.verifyToken(token, secret, recordedStep);
     expect(replayVerify.valid).toBe(false);
     expect(replayVerify.reason).toBe('REPLAY_DETECTED');
+  });
+
+  it('debe soportar algoritmos criptográficos abiertos SHA-256 y SHA-512 requeridos por el Mincyt', () => {
+    const secret256 = TotpService.generateSecret(32);
+    const token256 = TotpService.generateToken(secret256, { algorithm: 'SHA256' });
+    expect(token256).toMatch(/^\d{6}$/);
+    const verify256 = TotpService.verifyToken(token256, secret256, null, { algorithm: 'SHA256' });
+    expect(verify256.valid).toBe(true);
+
+    const secret512 = TotpService.generateSecret(64);
+    const token512 = TotpService.generateToken(secret512, { algorithm: 'SHA512' });
+    expect(token512).toMatch(/^\d{6}$/);
+    const verify512 = TotpService.verifyToken(token512, secret512, null, { algorithm: 'SHA512' });
+    expect(verify512.valid).toBe(true);
   });
 
   it('debe parsear URIs otpauth con parseKeyUri ("PARCE URY") extrayendo sus metadatos', () => {

@@ -13,6 +13,16 @@ export function getDatabaseUrl(): string {
   return process.env.TURSO_DATABASE_URL || 'file:./data/totp.db';
 }
 
+/**
+ * Crea un cliente SQLite en memoria completamente aislado de la instancia global
+ * para ejecuciones efímeras del simulador y pruebas de integración.
+ */
+export function createIsolatedMemoryClient(): Client {
+  return createClient({
+    url: 'file::memory:',
+  });
+}
+
 export function getDbClient(customUrl?: string, customAuthToken?: string): Client {
   if (!customUrl && !customAuthToken && dbInstance) {
     return dbInstance;
@@ -59,12 +69,19 @@ export function closeDbClient(): void {
 export async function initializeDatabase(client?: Client): Promise<Client> {
   const db = client || getDbClient();
 
-  // Optimización de concurrencia para SQLite local
-  try {
-    await db.execute('PRAGMA journal_mode = WAL');
-    await db.execute('PRAGMA busy_timeout = 5000');
-  } catch {
-    // Los pragmas no aplican en conexiones HTTP remotas a Turso
+  // Optimización de concurrencia, integridad referencial y tolerancia a locks para SQLite local
+  const pragmas = [
+    'PRAGMA journal_mode = WAL',
+    'PRAGMA synchronous = NORMAL',
+    'PRAGMA busy_timeout = 5000',
+    'PRAGMA foreign_keys = ON',
+  ];
+  for (const pragma of pragmas) {
+    try {
+      await db.execute(pragma);
+    } catch {
+      // Los pragmas locales no aplican en conexiones HTTP remotas a Turso
+    }
   }
 
   const schemaPath = join(__dirname, 'schema.sql');
@@ -77,7 +94,19 @@ export async function initializeDatabase(client?: Client): Promise<Client> {
       .filter((st) => st.length > 0);
 
     for (const statement of statements) {
-      await db.execute(statement);
+      for (let attempt = 0; attempt < 6; attempt++) {
+        try {
+          await db.execute(statement);
+          break;
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          if (msg.includes('SQLITE_BUSY') && attempt < 5) {
+            await new Promise((resolve) => setTimeout(resolve, 30 * (attempt + 1)));
+            continue;
+          }
+          throw err;
+        }
+      }
     }
   }
 

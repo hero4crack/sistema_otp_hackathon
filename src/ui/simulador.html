@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="azul-soberano">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Simulador TOTP</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <style>
+    .sim-container { max-width: 480px; margin: 0 auto; padding: 1rem; }
+    .btn { background: var(--primary); color: white; border: none; padding: .5rem 1rem; border-radius: var(--radius-sm); cursor: pointer; }
+    .output { margin-top: 1rem; font-family: monospace; white-space: pre-wrap; background: var(--surface-subtle); padding: .5rem; border-radius: var(--radius-sm); }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-header">
+        <h1 class="brand-title">Simulador OTP</h1>
+      </div>
+    </header>
+    <main class="sim-container">
+      <button class="btn" id="statusBtn">Obtener estado del simulador</button>
+      <button class="btn" id="runBtn" style="margin-left:0.5rem;">Ejecutar escenario (usuario‑totp)</button>
+      <div class="output" id="output"></div>
+    </main>
+  </div>
+  <script>
+    async function fetchJson(url, opts) {
+      const res = await fetch(url, opts);
+      const data = await res.json();
+      return {status: res.status, data};
+    }
+    document.getElementById('statusBtn').addEventListener('click', async () => {
+      const {status, data} = await fetchJson('/api/simulator/status');
+      document.getElementById('output').textContent = JSON.stringify(data, null, 2);
+    });
+    document.getElementById('runBtn').addEventListener('click', async () => {
+      const {status, data} = await fetchJson('/api/simulator/run', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({escenario:'usuario-totp'})});
+      document.getElementById('output').textContent = JSON.stringify(data, null, 2);
+    });
+  </script>
+</body>
+</html>

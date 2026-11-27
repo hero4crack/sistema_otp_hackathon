@@ -189,6 +189,55 @@ export class NfcKeyManager {
   }
 
   /**
+   * Hidrata en memoria una llave física NFC previamente persistida sin regenerar ID ni contador.
+   */
+  hydrateKey(key: NfcPhysicalKey): void {
+    const existing = this.keysByUser.get(key.userId) ?? [];
+    const idx = existing.findIndex((k) => k.id === key.id);
+    const cloned: NfcPhysicalKey = {
+      ...key,
+      transports: [...key.transports],
+    };
+    if (idx >= 0) {
+      existing[idx] = cloned;
+    } else {
+      existing.push(cloned);
+    }
+    this.keysByUser.set(key.userId, existing);
+  }
+
+  /**
+   * Hidrata en memoria un reto NFC previamente persistido.
+   */
+  hydrateChallenge(challenge: NfcChallenge): void {
+    this.challenges.set(challenge.challengeId, {
+      ...challenge,
+      allowCredentialIds: [...challenge.allowCredentialIds],
+      transports: [...challenge.transports] as ['nfc'],
+    });
+  }
+
+  /**
+   * Elimina de memoria un reto NFC (por ejemplo tras consumo atómico en almacenamiento externo).
+   */
+  removeChallenge(challengeId: string): void {
+    this.challenges.delete(challengeId);
+  }
+
+  /**
+   * Sincroniza en memoria el contador monotónico confirmado en almacenamiento persistente.
+   */
+  syncKeyCounter(userId: string, keyId: string, counter: number, lastUsedAt: string): void {
+    const keys = this.keysByUser.get(userId);
+    if (!keys) return;
+    const target = keys.find((k) => k.id === keyId);
+    if (target && counter > target.counter) {
+      target.counter = counter;
+      target.lastUsedAt = lastUsedAt;
+    }
+  }
+
+  /**
    * Parsea un payload NDEF leído desde una etiqueta o llave NFC OATH que contenga una URI otpauth://
    */
   static parseNdefOtpUri(ndefPayload: string): ParsedOtpUri {

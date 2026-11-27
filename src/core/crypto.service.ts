@@ -1,13 +1,34 @@
-import { createCipheriv, createDecipheriv, randomBytes, createHash } from 'node:crypto';
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  randomBytes,
+  scryptSync,
+  timingSafeEqual,
+} from 'node:crypto';
 import 'dotenv/config';
 
 export class CryptoService {
   private static readonly ALGORITHM = 'aes-256-gcm';
   private static readonly IV_LENGTH = 12; // 12 bytes recomendados para GCM
-  private static readonly KEY_LENGTH = 32; // 256 bits = 32 bytes
+  private static readonly BACKUP_SALT_BYTES = 16; // 16 bytes (32 hex)
+  private static readonly BACKUP_HASH_BYTES = 32; // 32 bytes (64 hex)
+  private static readonly BACKUP_SCRYPT_OPTIONS = { N: 4096, r: 8, p: 1 } as const;
+
+  private static isTestEnvironment(): boolean {
+    return process.env.NODE_ENV === 'test' || process.env.VITEST === 'true';
+  }
+
+  /**
+   * Valida al arranque que la clave maestra TOTP esté configurada fuera de entorno de pruebas.
+   */
+  static validateMasterKey(): void {
+    const key = this.getMasterKey();
+    key.fill(0);
+  }
 
   private static getMasterKey(): Buffer {
-    const rawKey = process.env.TOTP_ENCRYPTION_KEY;
+    const rawKey = process.env.TOTP_ENCRYPTION_KEY?.trim();
     if (rawKey && /^[0-9a-fA-F]{64}$/.test(rawKey)) {
       return Buffer.from(rawKey, 'hex');
     }
@@ -16,9 +37,14 @@ export class CryptoService {
       return createHash('sha256').update(rawKey).digest();
     }
 
-    // Clave de respaldo por defecto para desarrollo local
-    console.warn('⚠️ TOTP_ENCRYPTION_KEY no configurada o inválida. Usando clave derivada de desarrollo.');
-    return createHash('sha256').update('totp-dev-master-key-innova-2026').digest();
+    if (this.isTestEnvironment()) {
+      // Respaldo aislado únicamente para suites de prueba automatizadas
+      return createHash('sha256').update('totp-test-master-key-local-only').digest();
+    }
+
+    throw new Error(
+      'TOTP_ENCRYPTION_KEY no está configurada o es inválida (requiere 64 hex o al menos 32 caracteres)'
+    );
   }
 
   /**
@@ -27,17 +53,16 @@ export class CryptoService {
    */
   static encrypt(plaintext: string): string {
     const key = this.getMasterKey();
-    const iv = randomBytes(this.IV_LENGTH);
+    try {
+      const iv = randomBytes(this.IV_LENGTH);
+      const cipher = createCipheriv(this.ALGORITHM, key, iv);
+      const encrypted = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
+      const authTag = cipher.getAuthTag();
 
-    const cipher = createCipheriv(this.ALGORITHM, key, iv);
-    const encrypted = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
-    const authTag = cipher.getAuthTag();
-
-    const ivB64 = iv.toString('base64');
-    const tagB64 = authTag.toString('base64');
-    const ciphertextB64 = encrypted.toString('base64');
-
-    return `${ivB64}:${tagB64}:${ciphertextB64}`;
+      return `${iv.toString('base64')}:${authTag.toString('base64')}:${encrypted.toString('base64')}`;
+    } finally {
+      key.fill(0);
+    }
   }
 
   /**
@@ -54,24 +79,119 @@ export class CryptoService {
     const authTag = Buffer.from(tagB64, 'base64');
     const ciphertext = Buffer.from(ciphertextB64, 'base64');
     const key = this.getMasterKey();
+    let decrypted: Buffer | undefined;
 
-    const decipher = createDecipheriv(this.ALGORITHM, key, iv);
-    decipher.setAuthTag(authTag);
+    try {
+      const decipher = createDecipheriv(this.ALGORITHM, key, iv);
+      decipher.setAuthTag(authTag);
 
-    const decrypted = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
-    return decrypted.toString('utf8');
+      decrypted = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
+      return decrypted.toString('utf8');
+    } finally {
+      key.fill(0);
+      decrypted?.fill(0);
+    }
+  }
+
+  private static normalizeBackupCode(code: string): string {
+    return code.trim().replace(/[-\s]/g, '').toLowerCase();
   }
 
   /**
-   * Genera hash SHA-256 para almacenamiento seguro de códigos de respaldo
+   * Genera un hash scrypt con salt aleatorio de 16 bytes en formato `saltHex:hashHex`
+   * para almacenamiento seguro de códigos de respaldo.
    */
-  static hashBackupCode(code: string): string {
-    const normalized = code.trim().replace(/[-\s]/g, '').toLowerCase();
-    return createHash('sha256').update(normalized).digest('hex');
+  static hashBackupCode(code: string, saltHex?: string): string {
+    const normalized = this.normalizeBackupCode(code);
+    if (!normalized) {
+      throw new Error('El código de respaldo no puede estar vacío');
+    }
+
+    let saltBuf: Buffer;
+    if (saltHex !== undefined) {
+      if (!/^[0-9a-fA-F]{32}$/.test(saltHex)) {
+        throw new Error('Salt inválido para código de respaldo (se esperaban 16 bytes en hex)');
+      }
+      saltBuf = Buffer.from(saltHex, 'hex');
+    } else {
+      saltBuf = randomBytes(this.BACKUP_SALT_BYTES);
+    }
+
+    const derived = scryptSync(
+      normalized,
+      saltBuf,
+      this.BACKUP_HASH_BYTES,
+      this.BACKUP_SCRYPT_OPTIONS
+    );
+    try {
+      return `${saltBuf.toString('hex')}:${derived.toString('hex')}`;
+    } finally {
+      saltBuf.fill(0);
+      derived.fill(0);
+    }
   }
 
   /**
-   * Genera códigos de respaldo de un solo uso en formato XXXX-XXXX
+   * Verifica un código de respaldo en tiempo constante (`timingSafeEqual`).
+   * Soporta formato `saltHex:hashHex` (scrypt) y hashes SHA-256 legacy de 64 hex sin `:`.
+   */
+  static verifyBackupCode(code: string, storedHash: string): boolean {
+    if (typeof code !== 'string' || typeof storedHash !== 'string') {
+      return false;
+    }
+
+    const normalized = this.normalizeBackupCode(code);
+    if (!normalized) {
+      return false;
+    }
+
+    if (storedHash.includes(':')) {
+      const parts = storedHash.split(':');
+      if (parts.length !== 2) return false;
+      const [saltHex, expectedHex] = parts;
+      if (
+        !/^[0-9a-fA-F]{32}$/.test(saltHex) ||
+        !/^[0-9a-fA-F]+$/.test(expectedHex) ||
+        expectedHex.length < 32 ||
+        expectedHex.length % 2 !== 0
+      ) {
+        return false;
+      }
+
+      const saltBuf = Buffer.from(saltHex, 'hex');
+      const expectedBuf = Buffer.from(expectedHex, 'hex');
+      const actualBuf = scryptSync(
+        normalized,
+        saltBuf,
+        expectedBuf.length,
+        this.BACKUP_SCRYPT_OPTIONS
+      );
+      try {
+        return actualBuf.length === expectedBuf.length && timingSafeEqual(actualBuf, expectedBuf);
+      } finally {
+        saltBuf.fill(0);
+        expectedBuf.fill(0);
+        actualBuf.fill(0);
+      }
+    }
+
+    // Retrocompatibilidad con hashes SHA-256 legacy (64 caracteres hex sin salt)
+    if (/^[0-9a-fA-F]{64}$/.test(storedHash)) {
+      const actualBuf = createHash('sha256').update(normalized).digest();
+      const expectedBuf = Buffer.from(storedHash, 'hex');
+      try {
+        return actualBuf.length === expectedBuf.length && timingSafeEqual(actualBuf, expectedBuf);
+      } finally {
+        actualBuf.fill(0);
+        expectedBuf.fill(0);
+      }
+    }
+
+    return false;
+  }
+
+  /**
+   * Genera códigos de respaldo de un solo uso en formato XXXX-XXXX con salt único por código.
    */
   static generateBackupCodes(count = 8): {
     plainCodes: string[];

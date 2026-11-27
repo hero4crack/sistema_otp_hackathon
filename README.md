@@ -1,3 +1,19 @@
+# Nombre del Proyecto: SOBERANIA 2FA
+
+## Participantes
+- Jose Herrera
+- Luis Jimenez
+- Hector Marulanda
+- Jose Medina
+- Eliel Serven
+
+# Descripción del proyecto
+# Alcance
+# Requerimeintos del sistema
+# Paso a paso de la Instalacion 
+# Requerimientos 
+
+
 # 🛡️ Sistema de Autenticación TOTP (2FA) en TypeScript — RFC 6238
 
 > 💡 **Para el Equipo e Inteligencias Artificiales (Ahorro de Tokens y Regla de Actualización):**  

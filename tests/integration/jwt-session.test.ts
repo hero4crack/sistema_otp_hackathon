@@ -31,7 +31,7 @@ describe('Tokens de Sesión JWT Asimétricos (Ed25519 / EdDSA)', () => {
     secret = setupJson.data.manualEntryKey;
     backupCode = setupJson.data.backupCodes[0];
 
-    const firstToken = TotpEngine.generateToken(secret);
+    const firstToken = TotpEngine.generateToken(secret, { step: TotpEngine.getCurrentStep() - 1 });
     await fetch(`${baseUrl}/auth/2fa/verify-setup`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -164,5 +164,41 @@ describe('Tokens de Sesión JWT Asimétricos (Ed25519 / EdDSA)', () => {
     const expCheck = jwtSvc.verifySessionToken(expired.token);
     expect(expCheck.valid).toBe(false);
     expect(expCheck.reason).toBe('TOKEN_EXPIRED');
+  });
+
+  it('6. Debe rechazar JwtService si faltan claves Ed25519 fuera de test salvo ALLOW_EPHEMERAL_JWT_KEYS=true', () => {
+    const prevNodeEnv = process.env.NODE_ENV;
+    const prevVitest = process.env.VITEST;
+    const prevPriv = process.env.JWT_PRIVATE_KEY_PEM;
+    const prevPub = process.env.JWT_PUBLIC_KEY_PEM;
+    const prevAllowEphemeral = process.env.ALLOW_EPHEMERAL_JWT_KEYS;
+
+    try {
+      delete process.env.VITEST;
+      delete process.env.JWT_PRIVATE_KEY_PEM;
+      delete process.env.JWT_PUBLIC_KEY_PEM;
+      delete process.env.ALLOW_EPHEMERAL_JWT_KEYS;
+      process.env.NODE_ENV = 'production';
+
+      expect(() => new JwtService()).toThrow(/JWT_PRIVATE_KEY_PEM/);
+
+      process.env.ALLOW_EPHEMERAL_JWT_KEYS = 'true';
+      expect(() => new JwtService()).not.toThrow();
+    } finally {
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNodeEnv;
+
+      if (prevVitest === undefined) delete process.env.VITEST;
+      else process.env.VITEST = prevVitest;
+
+      if (prevPriv === undefined) delete process.env.JWT_PRIVATE_KEY_PEM;
+      else process.env.JWT_PRIVATE_KEY_PEM = prevPriv;
+
+      if (prevPub === undefined) delete process.env.JWT_PUBLIC_KEY_PEM;
+      else process.env.JWT_PUBLIC_KEY_PEM = prevPub;
+
+      if (prevAllowEphemeral === undefined) delete process.env.ALLOW_EPHEMERAL_JWT_KEYS;
+      else process.env.ALLOW_EPHEMERAL_JWT_KEYS = prevAllowEphemeral;
+    }
   });
 });

@@ -7,14 +7,18 @@
   <style>
     /* ==========================================================================
        VARIABLES Y PALETAS DE COLOR DINÁMICAS (Intuitivas y Simples)
-       Fondos predominantemente blancos y neutros claros con dinamismo visual.
+       Modo Claro por defecto (Light Mode) con fondos blancos luminosos
+       y soporte completo de Modo Oscuro manual (Dark Mode) con transición suave.
        ========================================================================== */
     :root {
-      /* Tema por defecto: Azul Soberano */
+      /* Paleta Activa: Azul Soberano (Por Defecto) */
       --primary: #1a73e8;
       --primary-hover: #1557b0;
       --primary-soft: #e8f0fe;
       --primary-border: #b3d1ff;
+      --primary-glow: rgba(26, 115, 232, 0.35);
+      --primary-ambient: rgba(26, 115, 232, 0.08);
+
       --accent: #f29900;
       --accent-soft: #fef7e0;
       --danger: #d93025;
@@ -22,7 +26,7 @@
       --success: #1e8e3e;
       --success-soft: #e6f4ea;
       
-      /* Fondos blancos dinámicos con profundidad de cristal (Glassmorphism sutil) */
+      /* Fondos y superficies: Modo Claro Limpio por Defecto */
       --bg-page: #f8fafc;
       --surface: #ffffff;
       --surface-subtle: #f1f5f9;
@@ -30,16 +34,17 @@
       --text-main: #0f172a;
       --text-muted: #64748b;
       --border-subtle: #e2e8f0;
-      --border-card: rgba(226, 232, 240, 0.85);
+      --border-card: rgba(226, 232, 240, 0.9);
+      --hairline: rgba(15, 23, 42, 0.08);
 
       --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
       --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
-      --shadow-lg: 0 10px 25px -3px rgba(0, 0, 0, 0.06), 0 4px 6px -4px rgba(0, 0, 0, 0.04);
-      --shadow-float: 0 14px 28px rgba(0, 0, 0, 0.1), 0 10px 10px rgba(0, 0, 0, 0.06);
+      --shadow-lg: 0 20px 35px -5px rgba(0, 0, 0, 0.07), 0 10px 15px -5px rgba(0, 0, 0, 0.04);
+      --shadow-float: 0 14px 28px rgba(0, 0, 0, 0.12), 0 10px 10px rgba(0, 0, 0, 0.06);
 
       --radius-sm: 8px;
       --radius-md: 14px;
-      --radius-lg: 20px;
+      --radius-lg: 24px;
       --radius-full: 9999px;
     }
 
@@ -49,6 +54,8 @@
       --primary-hover: #047857;
       --primary-soft: #d1fae5;
       --primary-border: #a7f3d0;
+      --primary-glow: rgba(5, 150, 105, 0.35);
+      --primary-ambient: rgba(5, 150, 105, 0.08);
       --accent: #d97706;
       --accent-soft: #fef3c7;
     }
@@ -59,6 +66,8 @@
       --primary-hover: #991b1b;
       --primary-soft: #fee2e2;
       --primary-border: #fca5a5;
+      --primary-glow: rgba(185, 28, 28, 0.35);
+      --primary-ambient: rgba(185, 28, 28, 0.08);
       --accent: #d97706;
       --accent-soft: #fef3c7;
     }
@@ -69,6 +78,8 @@
       --primary-hover: #6d28d9;
       --primary-soft: #ede9fe;
       --primary-border: #ddd6fe;
+      --primary-glow: rgba(124, 58, 237, 0.35);
+      --primary-ambient: rgba(124, 58, 237, 0.08);
       --accent: #0ea5e9;
       --accent-soft: #e0f2fe;
     }
@@ -79,8 +90,63 @@
       --primary-hover: #1e293b;
       --primary-soft: #f1f5f9;
       --primary-border: #cbd5e1;
+      --primary-glow: rgba(51, 65, 85, 0.35);
+      --primary-ambient: rgba(51, 65, 85, 0.08);
       --accent: #2563eb;
       --accent-soft: #dbeafe;
+    }
+
+    /* ==========================================================================
+       MODO OSCURO (Dark Mode Manual)
+       Superficies grafito y azul noche profundo (sin negro puro #000)
+       conservando el acento seleccionado por el usuario.
+       ========================================================================== */
+    [data-mode="dark"] {
+      --bg-page: #0b1120;
+      --surface: #131c31;
+      --surface-subtle: #1a253c;
+      --surface-card: #131c31;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border-subtle: #22304d;
+      --border-card: #273757;
+      --hairline: rgba(255, 255, 255, 0.08);
+
+      --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.4);
+      --shadow-md: 0 4px 8px -1px rgba(0, 0, 0, 0.5);
+      --shadow-lg: 0 20px 40px -5px rgba(0, 0, 0, 0.65);
+      --shadow-float: 0 16px 32px rgba(0, 0, 0, 0.7);
+
+      /* Variaciones de acento en oscuro */
+      --primary-soft: rgba(26, 115, 232, 0.18);
+      --primary-border: rgba(26, 115, 232, 0.4);
+      --primary-ambient: rgba(26, 115, 232, 0.15);
+      --accent-soft: rgba(242, 153, 0, 0.18);
+      --danger-soft: rgba(217, 48, 37, 0.2);
+      --success-soft: rgba(30, 142, 62, 0.2);
+    }
+
+    [data-mode="dark"][data-theme="esmeralda"] {
+      --primary-soft: rgba(5, 150, 105, 0.18);
+      --primary-border: rgba(5, 150, 105, 0.4);
+      --primary-ambient: rgba(5, 150, 105, 0.15);
+    }
+    [data-mode="dark"][data-theme="tricolor"] {
+      --primary-soft: rgba(185, 28, 28, 0.18);
+      --primary-border: rgba(185, 28, 28, 0.4);
+      --primary-ambient: rgba(185, 28, 28, 0.15);
+    }
+    [data-mode="dark"][data-theme="violeta"] {
+      --primary-soft: rgba(124, 58, 237, 0.18);
+      --primary-border: rgba(124, 58, 237, 0.4);
+      --primary-ambient: rgba(124, 58, 237, 0.15);
+    }
+    [data-mode="dark"][data-theme="grafito"] {
+      --primary: #94a3b8;
+      --primary-hover: #cbd5e1;
+      --primary-soft: rgba(148, 163, 184, 0.18);
+      --primary-border: rgba(148, 163, 184, 0.4);
+      --primary-ambient: rgba(148, 163, 184, 0.15);
     }
 
     /* Reset global y prevención de desbordamiento horizontal en móviles */
@@ -99,18 +165,20 @@
       font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
       overflow-x: hidden;
       line-height: 1.5;
+      transition: background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
-    /* Dinamismo visual en el fondo blanco mediante formas geométricas sutiles */
+    /* Halo de luz ambiental difuminada detrás de la tarjeta según el color de acento */
     body {
       display: flex;
       justify-content: center;
       align-items: flex-start;
-      padding: 16px 12px;
+      padding: 24px 14px;
+      position: relative;
       background-image: 
-        radial-gradient(at 0% 0%, rgba(26, 115, 232, 0.05) 0px, transparent 50%),
-        radial-gradient(at 100% 100%, rgba(242, 153, 0, 0.04) 0px, transparent 50%),
-        radial-gradient(at 50% 50%, #ffffff 0px, var(--bg-page) 100%);
+        radial-gradient(ellipse 60% 45% at 50% 15%, var(--primary-ambient) 0%, transparent 70%),
+        radial-gradient(at 0% 0%, var(--primary-ambient) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(242, 153, 0, 0.03) 0px, transparent 50%);
       background-attachment: fixed;
     }
 
@@ -118,20 +186,33 @@
     .app-shell {
       width: 100%;
       max-width: 480px;
-      min-height: 720px;
+      min-height: 740px;
       background: var(--surface);
       border-radius: var(--radius-lg);
       border: 1px solid var(--border-card);
-      box-shadow: var(--shadow-lg);
+      box-shadow: 
+        0 0 0 1px var(--hairline),
+        0 10px 25px -5px rgba(0, 0, 0, 0.05),
+        0 25px 45px -10px var(--primary-ambient);
       display: flex;
       flex-direction: column;
       position: relative;
       overflow: hidden;
-      backdrop-filter: blur(8px);
+      backdrop-filter: blur(12px);
+      transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    /* Envoltorio de contenido con posición relativa para el FAB */
+    .content-wrapper {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
     }
 
     /* ==========================================================================
-       CABECERA Y BRANDING (Logo Bandera SVG + Títulos sin montarse)
+       CABECERA Y BRANDING (Logo Bandera SVG + Cápsula de Paletas + Toggle Dark)
        ========================================================================== */
     .topbar {
       display: flex;
@@ -141,13 +222,14 @@
       position: sticky;
       top: 0;
       z-index: 20;
+      transition: background-color 0.3s ease, border-color 0.3s ease;
     }
 
     .topbar-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 12px 16px 8px;
+      padding: 14px 16px 10px;
       gap: 10px;
     }
 
@@ -159,16 +241,19 @@
       flex: 1;
     }
 
-    .brand-logo-svg {
-      width: 42px;
-      height: 36px;
+    .brand-logo-svg,
+    .brand-logo-img {
+      width: 40px;
+      height: 40px;
+      object-fit: contain;
       flex-shrink: 0;
-      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.08));
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.12));
       transition: transform 0.25s ease;
     }
 
-    .brand-logo-svg:hover {
-      transform: scale(1.06) rotate(-2deg);
+    .brand-logo-svg:hover,
+    .brand-logo-img:hover {
+      transform: scale(1.08) rotate(-2deg);
     }
 
     .brand-titles {
@@ -196,40 +281,75 @@
       text-overflow: ellipsis;
     }
 
-    .theme-selector-wrap {
+    /* Controles de Apariencia: Cápsula de paletas + Interruptor Modo Oscuro */
+    .header-controls {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 8px;
       flex-shrink: 0;
     }
 
+    .theme-capsule {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--surface-subtle);
+      padding: 4px 6px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border-subtle);
+    }
+
     .palette-btn {
-      width: 22px;
-      height: 22px;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
-      border: 2px solid #ffffff;
+      border: 2px solid var(--surface);
       box-shadow: 0 0 0 1px var(--border-subtle);
       cursor: pointer;
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.18s ease;
       outline: none;
     }
 
-    .palette-btn:hover, .palette-btn:focus-visible {
-      transform: scale(1.15);
-      box-shadow: 0 0 0 2px var(--primary);
+    .palette-btn:hover {
+      transform: scale(1.18);
     }
 
     .palette-btn.active {
-      box-shadow: 0 0 0 2px var(--text-main);
-      transform: scale(1.12);
+      box-shadow: 0 0 0 2px var(--primary);
+      transform: scale(1.14);
     }
 
-    /* Mini chips de estado en la cabecera */
+    /* Toggle Switch Modo Oscuro (Sol / Luna) */
+    .dark-mode-toggle {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+      font-size: 15px;
+      padding: 0;
+      outline: none;
+    }
+
+    .dark-mode-toggle:hover {
+      transform: scale(1.08);
+      background: var(--primary-soft);
+      border-color: var(--primary-border);
+      color: var(--primary);
+    }
+
+    /* Mini chips de estado en la cabecera con mayor contraste */
     .header-chips-row {
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 0 16px 10px;
+      padding: 0 16px 12px;
       overflow-x: auto;
       scrollbar-width: none;
     }
@@ -239,16 +359,22 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 4px 10px;
+      padding: 5px 11px;
       border-radius: var(--radius-full);
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
       border: 1px solid var(--border-subtle);
       background: var(--surface-subtle);
-      color: var(--text-muted);
+      color: var(--text-main);
       white-space: nowrap;
       transition: all 0.2s ease;
+    }
+
+    .status-chip:hover {
+      border-color: var(--primary-border);
+      background: var(--primary-soft);
+      color: var(--primary);
     }
 
     .status-chip.ok {
@@ -260,15 +386,15 @@
     .status-chip.warn {
       background: var(--accent-soft);
       border-color: var(--accent);
-      color: #92400e;
+      color: #b45309;
     }
 
     /* ==========================================================================
-       BARRA DE TIEMPO GLOBAL Y SINCRONIZADA
+       BARRA DE TIEMPO GLOBAL LUMINOSA
        ========================================================================== */
     .time-progress-bar-container {
       width: 100%;
-      height: 5px;
+      height: 4px;
       background: var(--surface-subtle);
       position: relative;
       overflow: hidden;
@@ -278,25 +404,30 @@
       height: 100%;
       width: 100%;
       background: linear-gradient(90deg, var(--primary), var(--primary-hover));
+      box-shadow: 0 0 8px var(--primary-glow);
       transform-origin: left center;
-      transition: width 0.3s linear, background-color 0.3s ease;
+      transition: width 0.3s linear, background 0.3s ease;
     }
 
     .time-progress-bar-fill.expiring {
       background: linear-gradient(90deg, var(--danger), #ef4444);
+      box-shadow: 0 0 10px rgba(217, 48, 37, 0.6);
     }
 
-    /* Pestañas de Navegación */
+    /* ==========================================================================
+       PESTAÑAS DE NAVEGACIÓN CON MICRO-INTERACCIÓN Y RESPLANDOR
+       ========================================================================== */
     .nav-tabs {
       display: flex;
       background: var(--surface);
       border-bottom: 1px solid var(--border-subtle);
       padding: 0 8px;
+      position: relative;
     }
 
     .tab-btn {
       flex: 1;
-      padding: 12px 6px;
+      padding: 13px 6px;
       background: none;
       border: none;
       font-size: 13px;
@@ -305,23 +436,36 @@
       cursor: pointer;
       text-align: center;
       position: relative;
-      transition: color 0.2s ease;
+      transition: color 0.25s ease, transform 0.15s ease;
       white-space: nowrap;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
     }
 
     .tab-btn.active {
       color: var(--primary);
     }
 
-    .tab-btn.active::after {
+    .tab-btn::after {
       content: '';
       position: absolute;
-      bottom: 0;
-      left: 12px;
-      right: 12px;
+      bottom: -1px;
+      left: 15%;
+      right: 15%;
       height: 3px;
       background: var(--primary);
       border-radius: 3px 3px 0 0;
+      opacity: 0;
+      transform: scaleX(0.4);
+      transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 -2px 8px var(--primary-glow);
+    }
+
+    .tab-btn.active::after {
+      opacity: 1;
+      transform: scaleX(1);
     }
 
     /* ==========================================================================
@@ -506,61 +650,91 @@
       color: var(--danger);
     }
 
-    /* Estado Vacío */
+    /* Estado Vacío con pulso luminoso */
     .empty-state {
       text-align: center;
-      padding: 44px 20px 24px;
+      padding: 48px 24px 32px;
+    }
+
+    .empty-icon-wrapper {
+      width: 88px;
+      height: 88px;
+      margin: 0 auto 20px;
+      border-radius: 50%;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 25px var(--primary-ambient);
+      animation: pulseAura 3s infinite ease-in-out;
+    }
+
+    @keyframes pulseAura {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 20px var(--primary-ambient); }
+      50% { transform: scale(1.04); box-shadow: 0 0 35px var(--primary-glow); }
     }
 
     .empty-icon-flag {
-      width: 76px;
-      height: 64px;
-      margin: 0 auto 16px;
+      width: 56px;
+      height: 56px;
+      object-fit: contain;
       display: block;
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,0.15));
     }
 
     .empty-state h2 {
-      font-size: 18px;
+      font-size: 19px;
       font-weight: 700;
       margin-bottom: 8px;
       color: var(--text-main);
+      letter-spacing: -0.01em;
     }
 
     .empty-state p {
       font-size: 13.5px;
       color: var(--text-muted);
-      margin-bottom: 22px;
-      line-height: 1.5;
+      margin-bottom: 26px;
+      line-height: 1.55;
+      max-width: 320px;
+      margin-left: auto;
+      margin-right: auto;
     }
 
     /* ==========================================================================
-       COMPONENTES DE FORMULARIO, BOTONES Y TARJETAS
+       COMPONENTES DE SECCIONES, FORMULARIOS Y TARJETAS (Biometría, NFC y Verificar)
        ========================================================================== */
     .section-card {
-      padding: 18px 16px;
+      padding: 20px 18px;
       border-bottom: 1px solid var(--border-subtle);
       background: var(--surface);
+      transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+
+    .section-card:last-child {
+      border-bottom: none;
     }
 
     .section-title {
-      font-size: 14px;
+      font-size: 14.5px;
       font-weight: 700;
       color: var(--text-main);
-      margin-bottom: 4px;
+      margin-bottom: 6px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
     }
 
     .section-desc {
       font-size: 12.5px;
       color: var(--text-muted);
-      margin-bottom: 14px;
-      line-height: 1.45;
+      margin-bottom: 16px;
+      line-height: 1.5;
     }
 
     .form-group {
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
 
     .form-group label {
@@ -568,36 +742,55 @@
       font-size: 12px;
       font-weight: 600;
       color: var(--text-muted);
-      margin-bottom: 5px;
+      margin-bottom: 6px;
+      letter-spacing: -0.01em;
     }
 
     .text-input {
       width: 100%;
-      padding: 10px 14px;
+      padding: 11px 14px;
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-sm);
       font-size: 14px;
       color: var(--text-main);
       background: var(--surface);
       outline: none;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
       font-family: inherit;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.03);
     }
 
     .text-input:focus {
       border-color: var(--primary);
       box-shadow: 0 0 0 3px var(--primary-soft);
+      background: var(--surface);
     }
 
     .text-input.input-token {
       text-align: center;
-      font-size: 22px;
-      font-weight: 600;
+      font-size: 24px;
+      font-weight: 700;
       letter-spacing: 0.25em;
       font-variant-numeric: tabular-nums;
+      padding: 12px 14px;
+      color: var(--primary);
     }
 
-    /* Botones */
+    .nfc-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      margin-bottom: 10px;
+      background: var(--surface-subtle);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    /* ==========================================================================
+       EFECTO LIGHTING, SHIMMER Y FEEDBACK TÁCTIL EN BOTONES
+       ========================================================================== */
     .btn {
       display: inline-flex;
       align-items: center;
@@ -605,37 +798,87 @@
       gap: 8px;
       border: none;
       border-radius: var(--radius-full);
-      padding: 10px 18px;
+      padding: 11px 20px;
       font-size: 13.5px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.15s ease;
       font-family: inherit;
       text-decoration: none;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
+    /* Botón Principal con Ambient Glow y Shimmer especular */
     .btn-primary {
       background: var(--primary);
       color: #ffffff;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+      box-shadow: 0 4px 14px var(--primary-glow), 0 2px 4px rgba(0,0,0,0.06);
     }
-    .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px var(--primary-glow), 0 3px 6px rgba(0,0,0,0.1);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0) scale(0.98);
+      box-shadow: 0 2px 8px var(--primary-glow);
+    }
+
+    /* Destello especular diagonal (Shimmer / Light Sweep) */
+    .btn-primary::before, .fab-button::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -60%;
+      width: 40%;
+      height: 200%;
+      background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.35) 50%,
+        rgba(255, 255, 255, 0) 100%
+      );
+      transform: rotate(25deg);
+      transition: all 0.75s ease;
+      pointer-events: none;
+    }
+
+    .btn-primary:hover::before, .fab-button:hover::before {
+      left: 140%;
+    }
 
     .btn-tonal {
       background: var(--primary-soft);
       color: var(--primary);
+      border: 1px solid var(--primary-border);
     }
-    .btn-tonal:hover { background: var(--primary-border); }
+    .btn-tonal:hover {
+      background: var(--primary-border);
+      transform: translateY(-1px);
+    }
+    .btn-tonal:active {
+      transform: scale(0.98);
+    }
 
     .btn-outline {
       background: transparent;
       border: 1px solid var(--border-subtle);
       color: var(--text-main);
     }
-    .btn-outline:hover { background: var(--surface-subtle); }
+    .btn-outline:hover {
+      background: var(--surface-subtle);
+      border-color: var(--primary-border);
+      color: var(--primary);
+    }
+    .btn-outline:active {
+      transform: scale(0.98);
+    }
 
     .btn-sm {
-      padding: 6px 12px;
+      padding: 6px 14px;
       font-size: 12px;
     }
 
@@ -653,29 +896,40 @@
     .alert-box.show { display: block; animation: fadeIn 0.2s ease; }
     .alert-success { background: var(--success-soft); color: var(--success); border: 1px solid var(--success); }
     .alert-danger { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger); }
-    .alert-warning { background: var(--accent-soft); color: #92400e; border: 1px solid var(--accent); }
+    .alert-warning { background: var(--accent-soft); color: #b45309; border: 1px solid var(--accent); }
 
-    /* FAB Flotante */
+    /* ==========================================================================
+       BOTÓN FLOTANTE (+) CON JERARQUÍA ELEVADA Y SEPARACIÓN DEL FOOTER
+       Anclado de forma segura dentro del área de trabajo, siempre por encima del footer
+       ========================================================================== */
     .fab-button {
       position: absolute;
-      right: 18px;
-      bottom: 18px;
+      bottom: 20px;
+      right: 20px;
       width: 54px;
       height: 54px;
-      border-radius: 16px;
-      background: var(--surface);
-      border: 1px solid var(--border-subtle);
-      box-shadow: var(--shadow-float);
+      border-radius: 18px;
+      background: var(--primary);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 8px 24px var(--primary-glow), 0 4px 10px rgba(0, 0, 0, 0.15);
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
-      z-index: 15;
+      color: #ffffff;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 25;
+      overflow: hidden;
     }
 
     .fab-button:hover {
-      transform: scale(1.06);
+      transform: scale(1.08) translateY(-2px);
+      box-shadow: 0 12px 28px var(--primary-glow), 0 6px 14px rgba(0, 0, 0, 0.2);
+      background: var(--primary-hover);
+    }
+
+    .fab-button:active {
+      transform: scale(0.95);
     }
 
     /* Modal / Bottom Sheet */
@@ -795,6 +1049,94 @@
       background: var(--surface-subtle);
     }
 
+    /* ==========================================================================
+       FOOTER INSTITUCIONAL CON LOGOS (Mincyt, Fundacite y Semilleros)
+       Línea divisoria sutil, logos con altura uniforme y tipografía refinada.
+       ========================================================================== */
+    .app-footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border-subtle);
+      padding: 20px 16px 24px;
+      margin-top: auto;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      position: relative;
+      z-index: 10;
+      transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+
+    .footer-logos-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .footer-logo-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+      background: #ffffff;
+      padding: 4px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+    }
+
+    [data-mode="dark"] .footer-logo-link {
+      background: #ffffff; /* Conservar fondo blanco para logos institucionales oficiales */
+    }
+
+    .footer-logo-link:hover {
+      transform: translateY(-2px);
+      opacity: 0.95;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+
+    .footer-logo-img {
+      height: 36px;
+      width: auto;
+      max-width: 105px;
+      object-fit: contain;
+    }
+
+    .footer-credits {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      max-width: 360px;
+      letter-spacing: -0.01em;
+    }
+
+    .footer-credits strong {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    /* Media queries para móviles */
+    @media (max-width: 480px) {
+      .footer-logos-row {
+        gap: 10px;
+      }
+      .footer-logo-img {
+        height: 30px;
+        max-width: 85px;
+      }
+      .footer-credits {
+        font-size: 10.5px;
+      }
+      .fab-button {
+        bottom: 95px;
+        right: 18px;
+      }
+    }
+
     /* Notificación Toast */
     .toast-msg {
       position: absolute;
@@ -878,67 +1220,35 @@
     <header class="topbar">
       <div class="topbar-header">
         <div class="brand-wrap">
-          <!-- Logo Oficial SVG Bandera Ondeante de Venezuela (Proporcionada por el usuario) -->
-          <svg class="brand-logo-svg" viewBox="0 0 500 420" xmlns="http://www.w3.org/2000/svg" aria-label="Bandera de Venezuela Ondeante">
-            <defs>
-              <linearGradient id="flagY" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#FFB347"/>
-                <stop offset="25%" stop-color="#FFCC00"/>
-                <stop offset="60%" stop-color="#FFD700"/>
-                <stop offset="100%" stop-color="#FFA500"/>
-              </linearGradient>
-              <linearGradient id="flagB" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#2D5C88"/>
-                <stop offset="40%" stop-color="#00247D"/>
-                <stop offset="70%" stop-color="#001B5E"/>
-                <stop offset="100%" stop-color="#0A183D"/>
-              </linearGradient>
-              <linearGradient id="flagR" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#A52A4A"/>
-                <stop offset="35%" stop-color="#CF142B"/>
-                <stop offset="75%" stop-color="#B8001F"/>
-                <stop offset="100%" stop-color="#670010"/>
-              </linearGradient>
-              <filter id="shadowSoberana" x="-10%" y="-10%" width="125%" height="135%" filterUnits="userSpaceOnUse">
-                <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#000000" flood-opacity="0.18"/>
-              </filter>
-              <g id="flagStar">
-                <polygon points="0,-4.8 1.4,-1.5 4.9,-1.5 2.1,0.6 3.1,4.0 0,2.0 -3.1,4.0 -2.1,0.6 -4.9,-1.5 -1.4,-1.5" fill="#FFFFFF"/>
-              </g>
-            </defs>
-            <path d="M 80,140 C 140,165 220,130 310,105 C 370,88 410,110 425,120 L 418,175 C 365,155 295,145 220,175 C 150,200 100,185 80,185 Z" fill="url(#flagY)" filter="url(#shadowSoberana)"/>
-            <path d="M 86,180 C 135,190 200,175 270,148 C 345,118 395,145 435,165 L 426,225 C 385,200 330,175 255,210 C 185,240 120,230 85,225 Z" fill="url(#flagB)" filter="url(#shadowSoberana)"/>
-            <g>
-              <use href="#flagStar" x="202" y="194"/>
-              <use href="#flagStar" x="217" y="181"/>
-              <use href="#flagStar" x="236" y="171"/>
-              <use href="#flagStar" x="257" y="165"/>
-              <use href="#flagStar" x="279" y="163"/>
-              <use href="#flagStar" x="300" y="168"/>
-              <use href="#flagStar" x="319" y="177"/>
-              <use href="#flagStar" x="334" y="189"/>
-            </g>
-            <path d="M 98,225 C 145,232 210,215 280,188 C 350,162 405,188 444,208 L 435,270 C 390,245 330,222 250,258 C 180,288 125,275 95,268 Z" fill="url(#flagR)" filter="url(#shadowSoberana)"/>
-          </svg>
+          <!-- Logo Oficial SVG de Venezuela -->
+          <img class="brand-logo-img" src="/assets/logo-venezuela.svg" alt="Bandera de Venezuela" width="40" height="40">
           <div class="brand-titles">
             <span class="brand-title">Soberanía 2FA</span>
             <span class="brand-subtitle">Motor Criptográfico RFC 6238</span>
           </div>
         </div>
 
-        <!-- SELECTOR INTUITIVO DE PALETAS DE COLOR -->
-        <div class="theme-selector-wrap" title="Personalizar paleta de color">
-          <button class="palette-btn active" style="background:#1a73e8;" onclick="setTheme('azul-soberano', this)" title="Azul Soberano" aria-label="Tema Azul"></button>
-          <button class="palette-btn" style="background:#059669;" onclick="setTheme('esmeralda', this)" title="Esmeralda" aria-label="Tema Esmeralda"></button>
-          <button class="palette-btn" style="background:#b91c1c;" onclick="setTheme('tricolor', this)" title="Tricolor" aria-label="Tema Tricolor"></button>
-          <button class="palette-btn" style="background:#7c3aed;" onclick="setTheme('violeta', this)" title="Violeta Tecnología" aria-label="Tema Violeta"></button>
-          <button class="palette-btn" style="background:#334155;" onclick="setTheme('grafito', this)" title="Grafito Moderno" aria-label="Tema Grafito"></button>
+        <!-- CONTROLES: CÁPSULA DE PALETAS + INTERRUPTOR MODO OSCURO -->
+        <div class="header-controls">
+          <div class="theme-capsule" title="Personalizar color de acento">
+            <button class="palette-btn active" style="background:#1a73e8;" onclick="setTheme('azul-soberano', this)" title="Azul Soberano" aria-label="Tema Azul"></button>
+            <button class="palette-btn" style="background:#059669;" onclick="setTheme('esmeralda', this)" title="Esmeralda" aria-label="Tema Esmeralda"></button>
+            <button class="palette-btn" style="background:#b91c1c;" onclick="setTheme('tricolor', this)" title="Tricolor" aria-label="Tema Tricolor"></button>
+            <button class="palette-btn" style="background:#7c3aed;" onclick="setTheme('violeta', this)" title="Violeta Tecnología" aria-label="Tema Violeta"></button>
+            <button class="palette-btn" style="background:#334155;" onclick="setTheme('grafito', this)" title="Grafito Moderno" aria-label="Tema Grafito"></button>
+          </div>
+          <button id="dark-toggle-btn" class="dark-mode-toggle" onclick="toggleDarkMode()" title="Cambiar a Modo Oscuro" aria-label="Alternar Modo Oscuro">
+            🌙
+          </button>
         </div>
       </div>
       <!-- CHIPS DE ESTADO DE SEGURIDAD (Sin solaparse en mobile) -->
       <div class="header-chips-row">
         <a href="/api-key" class="status-chip" style="text-decoration: none;" title="Ver Consola API Key y Endpoints">
           🔑 API Key
+        </a>
+        <a href="/api-key#validador" class="status-chip" style="text-decoration: none; border-color: #00c853; color: #00c853;" title="Validador Mincyt (100 Pts)">
+          🛡️ Validador Mincyt (100 Pts)
         </a>
         <button id="chip-bio" class="status-chip warn" onclick="switchTab('seguridad')" title="Verificación biométrica">
           🔒 Biometría
@@ -964,11 +1274,12 @@
       <button class="tab-btn" data-tab="verificar" onclick="switchTab('verificar')">Verificar 2FA</button>
     </nav>
 
-    <!-- CONTENIDO DESPLAZABLE -->
-    <div class="content-area">
+    <!-- CONTENIDO DESPLAZABLE Y ÁREA INTERACTIVA -->
+    <div class="content-wrapper">
+      <div class="content-area">
 
-      <!-- ================= PESTAÑA 1: CÓDIGOS TOTP (Con Barra y Torta) ================= -->
-      <section id="tab-codigos" class="tab-panel active">
+        <!-- ================= PESTAÑA 1: CÓDIGOS TOTP (Con Barra y Torta) ================= -->
+        <section id="tab-codigos" class="tab-panel active">
         <!-- Banner Biométrico Obligatorio -->
         <div id="bio-banner" class="bio-lock-banner">
           <div class="bio-lock-text">
@@ -981,14 +1292,11 @@
         <!-- Lista de Cuentas Activas -->
         <ul id="accounts-list" class="account-list"></ul>
 
-        <!-- Estado Vacío amigable con la Bandera en SVG -->
+        <!-- Estado Vacío amigable con la Bandera en SVG y contenedor con pulso -->
         <div id="empty-state" class="empty-state">
-          <svg class="empty-icon-flag" viewBox="0 0 500 420" xmlns="http://www.w3.org/2000/svg">
-            <use href="#flagStar" x="257" y="165"/>
-            <path d="M 86,180 C 135,190 200,175 270,148 C 345,118 395,145 435,165 L 426,225 C 385,200 330,175 255,210 C 185,240 120,230 85,225 Z" fill="#00247D"/>
-            <path d="M 80,140 C 140,165 220,130 310,105 C 370,88 410,110 425,120 L 418,175 C 365,155 295,145 220,175 C 150,200 100,185 80,185 Z" fill="#FFCC00"/>
-            <path d="M 98,225 C 145,232 210,215 280,188 C 350,162 405,188 444,208 L 435,270 C 390,245 330,222 250,258 C 180,288 125,275 95,268 Z" fill="#CF142B"/>
-          </svg>
+          <div class="empty-icon-wrapper">
+            <img class="empty-icon-flag" src="/assets/logo-venezuela.svg" alt="Bandera de Venezuela" width="56" height="56">
+          </div>
           <h2>Agrega tu primera clave segura</h2>
           <p>
             Genera un código QR soberano, importa URIs <code>otpauth://</code> o sincroniza una llave física contactless NFC.
@@ -1001,11 +1309,11 @@
       <section id="tab-seguridad" class="tab-panel">
         <div id="bio-security-section" class="section-card">
           <div class="section-title">
-            <span>🛡️ Protección por Huella (Teléfono)</span>
+            <span>🛡️ Protección Biométrica / Huella (WebAuthn)</span>
             <span id="bio-pill" class="status-chip warn">Pendiente</span>
           </div>
           <p class="section-desc">
-            Exige validación real de huella dactilar mediante WebAuthn antes de revelar los códigos TOTP en tu teléfono.
+            Exige verificación real de huella dactilar mediante WebAuthn antes de revelar los códigos TOTP.
           </p>
           <button class="btn btn-primary btn-block" onclick="verifyBiometrics()">
             👆 Validar Huella Real (WebAuthn)
@@ -1069,15 +1377,35 @@
           <div id="backup-alert" class="alert-box"></div>
         </div>
       </section>
+      </div>
+
+      <!-- BOTÓN FLOTANTE (+) PARA AGREGAR CUENTAS (Con Lighting y Color de Acento Activo) -->
+      <button class="fab-button" onclick="openAddSheet()" aria-label="Vincular nueva clave" title="Vincular nueva clave">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+      </button>
     </div>
 
-    <!-- BOTÓN FLOTANTE (+) PARA AGREGAR CUENTAS -->
-    <button class="fab-button" onclick="openAddSheet()" aria-label="Vincular nueva clave" title="Vincular nueva clave">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary);">
-        <line x1="12" y1="5" x2="12" y2="19"></line>
-        <line x1="5" y1="12" x2="19" y2="12"></line>
-      </svg>
-    </button>
+    <!-- FOOTER INSTITUCIONAL REQUERIDO -->
+    <footer class="app-footer">
+      <div class="footer-logos-row">
+        <span class="footer-logo-link" title="Ministerio del Poder Popular para Ciencia y Tecnología">
+          <img class="footer-logo-img" src="/assets/mincyt-logo.png" alt="Logo MINCYT" loading="lazy">
+        </span>
+        <span class="footer-logo-link" title="Fundacite Carabobo">
+          <img class="footer-logo-img" src="/assets/fundacite-logo.png" alt="Logo FUNDACITE" loading="lazy">
+        </span>
+        <span class="footer-logo-link" title="Semilleros Científicos de Venezuela">
+          <img class="footer-logo-img" src="/assets/semilleros-logo.png" alt="Logo SEMILLEROS" loading="lazy">
+        </span>
+      </div>
+      <div class="footer-credits">
+        <strong>Hackathon Venezuela Innova 2026</strong> · Reto OTP Soberano (Grupo 3 Carabobo)<br>
+        Ciencia, Tecnología e Innovación para la Soberanía Nacional
+      </div>
+    </footer>
 
     <!-- MODAL / HOJA INFERIOR PARA AGREGAR CLAVES -->
     <div id="add-sheet" class="modal-backdrop" onclick="if(event.target===this) closeAddSheet()">
@@ -1205,7 +1533,7 @@
     let lastBackupCodes = [];
     let lastVerifiedToken = '';
 
-    // ===================== SELECTOR DE PALETAS DE COLOR =====================
+    // ===================== SELECTOR DE PALETAS Y MODO OSCURO =====================
     function setTheme(themeName, btnElement) {
       document.documentElement.setAttribute('data-theme', themeName);
       localStorage.setItem('soberania_theme', themeName);
@@ -1214,16 +1542,38 @@
       showToast(`Paleta cambiada: ${themeName.replace('-', ' ')}`);
     }
 
-    // Cargar preferencia guardada si existe
+    function toggleDarkMode() {
+      const isDark = document.documentElement.getAttribute('data-mode') === 'dark';
+      const newMode = isDark ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-mode', newMode);
+      localStorage.setItem('soberania_mode', newMode);
+      const btn = document.getElementById('dark-toggle-btn');
+      if (btn) {
+        btn.textContent = newMode === 'dark' ? '☀️' : '🌙';
+        btn.title = newMode === 'dark' ? 'Cambiar a Modo Claro' : 'Cambiar a Modo Oscuro';
+      }
+      showToast(newMode === 'dark' ? 'Modo Oscuro activado' : 'Modo Claro activado');
+    }
+
+    // Cargar preferencias guardadas si existen (Modo Claro por defecto)
     const savedTheme = localStorage.getItem('soberania_theme');
     if (savedTheme) {
       document.documentElement.setAttribute('data-theme', savedTheme);
       document.querySelectorAll('.palette-btn').forEach(b => {
-        if (b.getAttribute('onclick').includes(savedTheme)) b.classList.add('active');
+        if (b.getAttribute('onclick')?.includes(savedTheme)) b.classList.add('active');
         else b.classList.remove('active');
       });
     }
 
+    const savedMode = localStorage.getItem('soberania_mode');
+    if (savedMode === 'dark') {
+      document.documentElement.setAttribute('data-mode', 'dark');
+      const btn = document.getElementById('dark-toggle-btn');
+      if (btn) {
+        btn.textContent = '☀️';
+        btn.title = 'Cambiar a Modo Claro';
+      }
+    }
     function applyEnvironmentUi() {
       const chipBio = document.getElementById('chip-bio');
       const bioBanner = document.getElementById('bio-banner');
@@ -1800,7 +2150,7 @@
       a.click();
     }
 
-    // ===================== BIOMETRÍA OBLIGATORIA REAL (WebAuthn en Teléfono) =====================
+    // ===================== BIOMETRÍA OBLIGATORIA (WebAuthn / Plataforma) =====================
     function bufToBase64Url(buf) {
       const bytes = new Uint8Array(buf);
       let bin = '';
@@ -1956,7 +2306,7 @@
       }
     }
 
-    // ===================== LLAVES FÍSICAS CONTACTLESS NFC REALES (Web NFC) =====================
+    // ===================== LLAVES FÍSICAS CONTACTLESS NFC (Web NFC) =====================
     function renderNfcKeys() {
       const container = document.getElementById('nfc-list');
       const chip = document.getElementById('chip-nfc');

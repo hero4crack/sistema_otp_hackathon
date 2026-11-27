@@ -60,16 +60,22 @@ export class JwtService {
   constructor(options?: { privateKeyPem?: string; publicKeyPem?: string; issuer?: string }) {
     this.issuer = options?.issuer || process.env.APP_ISSUER || 'Soberania2FA';
 
-    const envPriv = options?.privateKeyPem || process.env.JWT_PRIVATE_KEY_PEM;
-    const envPub = options?.publicKeyPem || process.env.JWT_PUBLIC_KEY_PEM;
+    const envPriv = (options?.privateKeyPem || process.env.JWT_PRIVATE_KEY_PEM)?.trim();
+    const envPub = (options?.publicKeyPem || process.env.JWT_PUBLIC_KEY_PEM)?.trim();
+    const isTestEnv = process.env.NODE_ENV === 'test' || process.env.VITEST === 'true';
+    const allowEphemeral = process.env.ALLOW_EPHEMERAL_JWT_KEYS === 'true';
 
     if (envPriv && envPub) {
       this.privateKey = createPrivateKey(envPriv.replace(/\\n/g, '\n'));
       this.publicKey = createPublicKey(envPub.replace(/\\n/g, '\n'));
-    } else {
+    } else if (isTestEnv || allowEphemeral) {
       const pair = generateKeyPairSync('ed25519');
       this.privateKey = pair.privateKey;
       this.publicKey = pair.publicKey;
+    } else {
+      throw new Error(
+        'JWT_PRIVATE_KEY_PEM y JWT_PUBLIC_KEY_PEM son obligatorias fuera de entorno de test (o defina ALLOW_EPHEMERAL_JWT_KEYS=true)'
+      );
     }
 
     this.publicKeyPem = this.publicKey.export({ type: 'spki', format: 'pem' }).toString();
